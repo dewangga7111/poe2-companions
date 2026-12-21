@@ -28,6 +28,7 @@ sha2 = "0.11.3"
 base64 = "0.23.1"
 getrandom = "0.4.4"
 tauri-plugin-opener = "2.7.3"
+poe-craft = { version = "0.1.0", path = "../crates/poe-craft" }
 
 [lints]
 workspace = true

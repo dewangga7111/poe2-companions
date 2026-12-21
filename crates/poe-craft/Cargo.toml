@@ -1,0 +1,13 @@
+[package]
+name = "poe-craft"
+description = "Path of Exile 2 affix pools per base item, from RePoE game data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,4 +1,5 @@
 mod account;
+mod craft;
 mod history;
 mod hotkey;
 mod item_watch;
@@ -60,6 +61,9 @@ pub fn run() {
             app.manage(hotkey::HotkeyState::default());
             app.manage(item_watch::ItemState::default());
             app.manage(trade::TradeState::new(app.path().app_cache_dir()?));
+            app.manage(std::sync::Arc::new(craft::CraftState::new(
+                app.path().app_cache_dir()?,
+            )));
             window::create_main(app.handle())?;
             tray::create(app.handle())?;
             log_watch::start(app.handle());
@@ -100,6 +104,8 @@ pub fn run() {
             account::account_logout,
             account::account_characters,
             account::account_character,
+            craft::craft_bases,
+            craft::craft_pool,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

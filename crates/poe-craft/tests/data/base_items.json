@@ -1,0 +1,26 @@
+{
+"Metadata/Items/Rings/RingDemigods1": {
+"domain": "item",
+"item_class": "Ring",
+"name": "Golden Hoop",
+"drop_level": 12,
+"release_state": "unique_only",
+"tags": [
+"not_for_sale",
+"demigods",
+"ring",
+"default"
+]
+},
+"Metadata/Items/Rings/FourRing3": {
+"domain": "item",
+"item_class": "Ring",
+"name": "Ruby Ring",
+"drop_level": 8,
+"release_state": "released",
+"tags": [
+"ring",
+"default"
+]
+}
+}

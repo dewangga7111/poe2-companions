@@ -14,6 +14,7 @@
   import Mapping from './lib/Mapping.svelte'
   import PriceCheck from './lib/PriceCheck.svelte'
   import Character from './lib/Character.svelte'
+  import Crafting from './lib/Crafting.svelte'
   import { nav } from './lib/nav.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
@@ -26,6 +27,7 @@
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Item yang di-copy di game (Ctrl+C): mod, tier, DPS.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Run map dari Client.txt: waktu di dalam map, portal, death.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'Timeline passive per level dari log, dan karakter dari akun PoE (OAuth).' },
+    { id: 'craft', label: 'Crafting', phase: 6, blurb: 'Mod pool per base dan perkiraan peluang currency.' },
     { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
   ]
 
@@ -94,6 +96,8 @@
       <Mapping />
     {:else if nav.page === 'character'}
       <Character />
+    {:else if nav.page === 'craft'}
+      <Crafting />
     {:else if nav.page === 'settings'}
       <div class="stack">
         <MonitorSettings />

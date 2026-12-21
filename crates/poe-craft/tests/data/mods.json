@@ -1,0 +1,2387 @@
+{
+"Strength1": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Brute",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(5-8) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength2": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Wrestler",
+"required_level": 11,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(9-12) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength3": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Bear",
+"required_level": 22,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(13-16) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength4": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Lion",
+"required_level": 33,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(17-20) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength5": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Gorilla",
+"required_level": 44,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(21-24) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength6": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Goliath",
+"required_level": 55,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(25-27) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength7": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Leviathan",
+"required_level": 66,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(28-30) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength8": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Titan",
+"required_level": 74,
+"spawn_weights": [
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "str_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_armour",
+"weight": 1
+},
+{
+"tag": "str_int_armour",
+"weight": 1
+},
+{
+"tag": "str_dex_int_armour",
+"weight": 1
+},
+{
+"tag": "mace",
+"weight": 1
+},
+{
+"tag": "axe",
+"weight": 1
+},
+{
+"tag": "sword",
+"weight": 1
+},
+{
+"tag": "spear",
+"weight": 1
+},
+{
+"tag": "flail",
+"weight": 1
+},
+{
+"tag": "crossbow",
+"weight": 1
+},
+{
+"tag": "sceptre",
+"weight": 1
+},
+{
+"tag": "talisman",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(31-33) to [Strength|Strength]",
+"type": "Strength"
+},
+"Strength9": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength"
+],
+"name": "of the Gods",
+"required_level": 81,
+"spawn_weights": [
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(34-36) to [Strength|Strength]",
+"type": "Strength"
+},
+"FireResist1": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Whelpling",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(6-10)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist2": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Salamander",
+"required_level": 12,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(11-15)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist3": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Drake",
+"required_level": 24,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(16-20)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist4": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Kiln",
+"required_level": 36,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(21-25)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist5": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Furnace",
+"required_level": 48,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(26-30)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist6": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Volcano",
+"required_level": 60,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(31-35)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist7": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of Magma",
+"required_level": 71,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(36-40)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"FireResist8": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of Tzteosh",
+"required_level": 82,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(41-45)% to [Resistances|Fire Resistance]",
+"type": "FireResistance"
+},
+"IncreasedLife1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Hale",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(10-19) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife2": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Healthy",
+"required_level": 6,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(20-29) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife3": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Sanguine",
+"required_level": 16,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(30-39) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife4": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Stalwart",
+"required_level": 24,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(40-59) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife5": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Stout",
+"required_level": 33,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(60-79) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife6": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Robust",
+"required_level": 38,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(80-99) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife7": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Rotund",
+"required_level": 46,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(100-119) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife8": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Virile",
+"required_level": 54,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(120-139) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife9": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Athlete's",
+"required_level": 60,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "boots",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(140-159) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife10": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Fecund",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(160-179) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife11": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Vigorous",
+"required_level": 70,
+"spawn_weights": [
+{
+"tag": "shield",
+"weight": 1
+},
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(180-199) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife12": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Rapturous",
+"required_level": 75,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(200-224) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedLife13": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Prime",
+"required_level": 80,
+"spawn_weights": [
+{
+"tag": "body_armour",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(225-250) to maximum Life",
+"type": "IncreasedLife"
+},
+"IncreasedAccuracy1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Precise",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(11-32) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy2": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Reliable",
+"required_level": 11,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(33-60) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy3": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Focused",
+"required_level": 18,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(61-84) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy4": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Deliberate",
+"required_level": 26,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(85-123) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy5": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Consistent",
+"required_level": 36,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(124-167) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy6": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Steady",
+"required_level": 48,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(168-236) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy7": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Hunter's",
+"required_level": 58,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(237-346) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy8": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Ranger's",
+"required_level": 67,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(347-450) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"IncreasedAccuracy9": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Amazon's",
+"required_level": 76,
+"spawn_weights": [
+{
+"tag": "gloves",
+"weight": 1
+},
+{
+"tag": "helmet",
+"weight": 1
+},
+{
+"tag": "quiver",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(451-550) to [Accuracy|Accuracy] Rating",
+"type": "IncreasedAccuracy"
+},
+"LocalIncreasedAccuracy1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Precise",
+"required_level": 8,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(11-32) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy2": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Reliable",
+"required_level": 13,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(33-60) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy3": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Focused",
+"required_level": 18,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(61-84) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy4": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Deliberate",
+"required_level": 26,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(85-123) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy5": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Consistent",
+"required_level": 36,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(124-167) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy6": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Steady",
+"required_level": 48,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(168-236) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy7": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Hunter's",
+"required_level": 58,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(237-346) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy8": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Ranger's",
+"required_level": 67,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(347-450) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy9_": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Amazon's",
+"required_level": 76,
+"spawn_weights": [
+{
+"tag": "weapon",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(451-550) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"LocalIncreasedAccuracy10": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Valkyrie's",
+"required_level": 82,
+"spawn_weights": [
+{
+"tag": "ranged",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(551-650) to [Accuracy|Accuracy] Rating",
+"type": "LocalAccuracyRating"
+},
+"NearbyAlliesIncreasedAccuracy1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Precise",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(11-32) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy2": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Reliable",
+"required_level": 11,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(33-60) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy3": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Focused",
+"required_level": 18,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(61-84) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy4": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Deliberate",
+"required_level": 26,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(85-123) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy5": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Consistent",
+"required_level": 36,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(124-167) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy6": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Steady",
+"required_level": 48,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(168-236) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy7": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Hunter's",
+"required_level": 58,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(237-346) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"NearbyAlliesIncreasedAccuracy8": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Ranger's",
+"required_level": 67,
+"spawn_weights": [
+{
+"tag": "sceptre",
+"weight": 0
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "[Allies|Allies] in your [Presence|Presence] have +(347-450) to [Accuracy|Accuracy] Rating",
+"type": "AlliesInPresenceIncreasedAccuracy"
+},
+"AlloyAccuracyAttackSpeedHybrid1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Verisium",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(327-427) to [Accuracy|Accuracy] Rating\n(5-8)% increased [Attack] Speed",
+"type": "AccuracyAttackSpeedHybrid"
+},
+"AlloyAccuracyCritChanceHybrid1": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedAccuracy"
+],
+"name": "Verisium",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(327-427) to [Accuracy|Accuracy] Rating\n(5-8)% increased [Critical|Critical Hit] Chance",
+"type": "AccuracyCritChanceHybrid"
+},
+"AlloyAttributeIncreasedLocalPhysicalDamageHybrid1": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"Strength",
+"Dexterity",
+"Intelligence"
+],
+"name": "of the Stars",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(7-10) to all [Attributes]\n(15-20)% increased [Physical] Damage",
+"type": "AttributeIncreasedLocalPhysicalDamageHybrid"
+},
+"HandWrapsFireResist1": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Whelpling",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(11-15)% to [Resistances|Fire Resistance]\n+1% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist2": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Salamander",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(16-20)% to [Resistances|Fire Resistance]\n+1% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist3": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Drake",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(21-25)% to [Resistances|Fire Resistance]\n+1% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist4": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Kiln",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(21-25)% to [Resistances|Fire Resistance]\n+2% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist5": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Furnace",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(26-30)% to [Resistances|Fire Resistance]\n+2% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist6": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of the Volcano",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(31-35)% to [Resistances|Fire Resistance]\n+2% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist7": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of Magma",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(36-40)% to [Resistances|Fire Resistance]\n+2% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsFireResist8": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"FireResistance"
+],
+"name": "of Tzteosh",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(36-40)% to [Resistances|Fire Resistance]\n+3% to [MaximumResistances|Maximum Fire Resistance]",
+"type": "FireResistanceAndMax"
+},
+"HandWrapsUniqueMutatedVaalIncreasedLifePercent": {
+"domain": "item",
+"generation_type": "suffix",
+"groups": [
+"IncreasedLife"
+],
+"name": "",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(205-221) to maximum Life",
+"type": "IncreasedLife"
+},
+"SoulInfluenceIncreasedLifeAndMana": {
+"domain": "item",
+"generation_type": "prefix",
+"groups": [
+"IncreasedLife"
+],
+"name": "Medved's",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "soul",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "+(19-189) to maximum Life\n+(19-189) to maximum Mana",
+"type": "BaseLifeAndMana"
+},
+"SomeMonsterMod": {
+"domain": "monster",
+"generation_type": "prefix",
+"groups": [
+"X"
+],
+"name": "x",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "default",
+"weight": 1
+}
+],
+"text": "x",
+"type": "X"
+}
+}

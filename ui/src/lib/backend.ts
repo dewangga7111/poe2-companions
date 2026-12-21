@@ -409,3 +409,13 @@ export const accountLogin = () => invoke<string>('account_login')
 export const accountLogout = () => invoke<void>('account_logout')
 export const accountCharacters = () => invoke<ApiCharacter[]>('account_characters')
 export const accountCharacter = (name: string) => invoke<ApiCharacter>('account_character', { name })
+
+// ---- crafting (crates/poe-craft, src-tauri/src/craft.rs) ----
+
+export type CraftBase = { name: string; item_class: string; drop_level: number }
+export type Affix = 'prefix' | 'suffix'
+export type CraftTier = { tier: number; id: string; name: string; level: number; text: string; weight: number }
+export type CraftFamily = { affix: Affix; group: string; tiers: CraftTier[] }
+
+export const craftBases = () => invoke<CraftBase[]>('craft_bases')
+export const craftPool = (base: string) => invoke<CraftFamily[]>('craft_pool', { base })

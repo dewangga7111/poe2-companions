@@ -2695,6 +2695,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "poe-craft"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "poe-item"
 version = "0.1.0"
 dependencies = [
@@ -2730,6 +2738,7 @@ dependencies = [
  "chrono",
  "clipboard-master",
  "getrandom 0.4.4",
+ "poe-craft",
  "poe-item",
  "poe-log",
  "poe-trade",

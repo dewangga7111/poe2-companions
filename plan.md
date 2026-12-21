@@ -250,7 +250,18 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       (sudah dari Fase 2, sekarang juga untuk snapshot level dan karakter akun).
 
 ### Fase 6 — Crafting (opsional)
-- [ ] Data mod pool, viewer, dan kalkulator peluang.
+- [x] Data mod pool: crate `poe-craft` membaca `mods` dan `base_items` RePoE
+      (repoe-fork.github.io/poe2), diunduh sekali seminggu ke cache app. Prefix/suffix per base,
+      dikelompokkan per mod group, tier 1 = terbaik.
+- [x] Viewer: halaman Crafting, pilih base + item level + rarity; semua family dengan tier yang
+      bisa muncul di ilvl itu, dan peluang tiap family untuk mod berikutnya. Bisa isi otomatis
+      dari item yang di-copy (cocokkan nama affix atau teks mod).
+- [x] Kalkulator peluang: tambah 1 mod (Exalted/Regal/Augmentation, dengan level mod minimum
+      untuk greater/perfect orb) dan Chaos Orb, target beberapa mod dengan tier minimum,
+      rata-rata percobaan, peluang dalam 10 percobaan.
+      Batasan: data game PoE2 hanya punya bobot 0/1, jadi semua tier dihitung sama. Hasilnya
+      perkiraan dan ditandai begitu di UI.
+- [ ] Bobot asli (kalau suatu saat ada sumber yang bisa dipakai), essence, desecrated, omen.
 
 ## 6. Risiko
 

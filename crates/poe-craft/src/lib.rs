@@ -1,0 +1,262 @@
+//! Affix pools for Path of Exile 2 base items.
+//!
+//! The data is the game's `Mods` and `BaseItemTypes` tables as exported by
+//! RePoE (<https://repoe-fork.github.io/poe2/>). PoE2 game files carry only
+//! 0/1 spawn weights, not the real ones, so every tier that can roll counts
+//! the same here: probabilities built on this are estimates.
+
+use std::collections::{BTreeMap, HashSet};
+
+use serde::{Deserialize, Serialize};
+
+/// Item classes that roll prefixes and suffixes.
+const CRAFTABLE: &[&str] = &[
+    "Amulet",
+    "Belt",
+    "Body Armour",
+    "Boots",
+    "Bow",
+    "Buckler",
+    "Claw",
+    "CrestShield",
+    "Crossbow",
+    "Dagger",
+    "Flail",
+    "Focus",
+    "Gloves",
+    "Helmet",
+    "One Hand Axe",
+    "One Hand Mace",
+    "One Hand Sword",
+    "Quiver",
+    "Ring",
+    "Sceptre",
+    "Spear",
+    "Staff",
+    "Talisman",
+    "Targe",
+    "TowerShield",
+    "Two Hand Axe",
+    "Two Hand Mace",
+    "Two Hand Sword",
+    "Wand",
+    "Warstaff",
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Affix {
+    Prefix,
+    Suffix,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Base {
+    pub name: String,
+    pub item_class: String,
+    pub drop_level: u32,
+    #[serde(skip)]
+    tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Tier {
+    /// 1 is the best tier that exists on this base.
+    pub tier: u32,
+    pub id: String,
+    /// Affix name shown on the item, such as `Hale` or `of the Brute`.
+    pub name: String,
+    /// Lowest item level the tier rolls on.
+    pub level: u32,
+    pub text: String,
+    pub weight: u32,
+}
+
+/// Tiers of one mod group on one base, best first.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Family {
+    pub affix: Affix,
+    pub group: String,
+    pub tiers: Vec<Tier>,
+}
+
+#[derive(Debug, Clone)]
+struct Mod {
+    id: String,
+    name: String,
+    affix: Affix,
+    group: String,
+    level: u32,
+    text: String,
+    spawn_weights: Vec<(String, u32)>,
+}
+
+pub struct CraftData {
+    bases: Vec<Base>,
+    mods: Vec<Mod>,
+}
+
+#[derive(Deserialize)]
+struct RawMod {
+    domain: String,
+    generation_type: String,
+    #[serde(default)]
+    groups: Vec<String>,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    required_level: u32,
+    #[serde(default)]
+    spawn_weights: Vec<RawWeight>,
+    #[serde(default)]
+    text: Option<String>,
+    #[serde(rename = "type", default)]
+    kind: String,
+}
+
+#[derive(Deserialize)]
+struct RawWeight {
+    tag: String,
+    weight: u32,
+}
+
+#[derive(Deserialize)]
+struct RawBase {
+    domain: String,
+    item_class: String,
+    name: String,
+    #[serde(default)]
+    drop_level: u32,
+    release_state: String,
+    #[serde(default)]
+    tags: Vec<String>,
+}
+
+/// `[Resistances|Cold Resistance]` shows as `Cold Resistance`, `[Fire]` as `Fire`.
+pub fn plain_text(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(open) = rest.find('[') {
+        out.push_str(&rest[..open]);
+        let Some(close) = rest[open..].find(']') else {
+            out.push_str(&rest[open..]);
+            return out;
+        };
+        let inner = &rest[open + 1..open + close];
+        out.push_str(inner.rsplit('|').next().unwrap_or(inner));
+        rest = &rest[open + close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+impl CraftData {
+    /// Parse RePoE `mods.json` and `base_items.json` (the `.min` files work too).
+    pub fn from_repoe(mods_json: &str, bases_json: &str) -> Result<Self, serde_json::Error> {
+        let raw_mods: BTreeMap<String, RawMod> = serde_json::from_str(mods_json)?;
+        let raw_bases: BTreeMap<String, RawBase> = serde_json::from_str(bases_json)?;
+
+        let mods = raw_mods
+            .into_iter()
+            .filter_map(|(id, m)| {
+                let affix = match m.generation_type.as_str() {
+                    "prefix" => Affix::Prefix,
+                    "suffix" => Affix::Suffix,
+                    _ => return None,
+                };
+                if m.domain != "item" {
+                    return None;
+                }
+                Some(Mod {
+                    group: m.groups.into_iter().next().unwrap_or(m.kind),
+                    id,
+                    name: m.name,
+                    affix,
+                    level: m.required_level,
+                    text: plain_text(m.text.as_deref().unwrap_or_default()),
+                    spawn_weights: m
+                        .spawn_weights
+                        .into_iter()
+                        .map(|w| (w.tag, w.weight))
+                        .collect(),
+                })
+            })
+            .collect();
+
+        let mut seen = HashSet::new();
+        let mut bases: Vec<Base> = raw_bases
+            .into_values()
+            .filter(|b| {
+                b.domain == "item"
+                    && b.release_state == "released"
+                    && CRAFTABLE.contains(&b.item_class.as_str())
+            })
+            .filter(|b| seen.insert(b.name.clone()))
+            .map(|b| Base {
+                name: b.name,
+                item_class: b.item_class,
+                drop_level: b.drop_level,
+                tags: b.tags,
+            })
+            .collect();
+        bases.sort_by(|a, b| {
+            (&a.item_class, a.drop_level, &a.name).cmp(&(&b.item_class, b.drop_level, &b.name))
+        });
+        Ok(Self { bases, mods })
+    }
+
+    pub fn bases(&self) -> &[Base] {
+        &self.bases
+    }
+
+    pub fn base(&self, name: &str) -> Option<&Base> {
+        self.bases
+            .iter()
+            .find(|b| b.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Prefix and suffix families that can roll on a base, prefixes first.
+    pub fn pool(&self, base_name: &str) -> Option<Vec<Family>> {
+        let base = self.base(base_name)?;
+        let tags: HashSet<&str> = base.tags.iter().map(String::as_str).collect();
+        let mut families: BTreeMap<(Affix, String), Vec<Tier>> = BTreeMap::new();
+        for m in &self.mods {
+            // the first listed tag the base has decides the weight
+            let weight = m
+                .spawn_weights
+                .iter()
+                .find(|(tag, _)| tags.contains(tag.as_str()))
+                .map_or(0, |(_, w)| *w);
+            if weight == 0 {
+                continue;
+            }
+            families
+                .entry((m.affix, m.group.clone()))
+                .or_default()
+                .push(Tier {
+                    tier: 0,
+                    id: m.id.clone(),
+                    name: m.name.clone(),
+                    level: m.level,
+                    text: m.text.clone(),
+                    weight,
+                });
+        }
+        Some(
+            families
+                .into_iter()
+                .map(|((affix, group), mut tiers)| {
+                    tiers.sort_by(|a, b| b.level.cmp(&a.level).then_with(|| a.id.cmp(&b.id)));
+                    for (i, t) in tiers.iter_mut().enumerate() {
+                        t.tier = i as u32 + 1;
+                    }
+                    Family {
+                        affix,
+                        group,
+                        tiers,
+                    }
+                })
+                .collect(),
+        )
+    }
+}

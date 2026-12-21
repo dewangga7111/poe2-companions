@@ -1,7 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["src-tauri"]
-# Library crates (poe-log, poe-tree, ...) are added under crates/ in the phase that needs them.
+members = ["crates/*", "src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

@@ -1,0 +1,16 @@
+[package]
+name = "poe-log"
+description = "Tail and parse Path of Exile 2 Client.txt into typed events"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

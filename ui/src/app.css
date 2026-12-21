@@ -57,3 +57,11 @@ button {
 button:hover {
   border-color: var(--gold);
 }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  max-width: 640px;
+}

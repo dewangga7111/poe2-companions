@@ -1,18 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { appInfo, type AppInfo } from './lib/backend'
+  import MonitorSettings from './lib/MonitorSettings.svelte'
+  import LogSettings from './lib/LogSettings.svelte'
+  import Leveling from './lib/Leveling.svelte'
+  import { startLogStore } from './lib/logStore.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
 
   const pages: Page[] = [
     { id: 'dashboard', label: 'Dashboard', phase: 0, blurb: 'Ringkasan sesi dan status app.' },
-    { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Zone tracker, act timer, death log dari Client.txt.' },
+    { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, death, dan passive dari Client.txt.' },
     { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper masuk dan notifikasi ke HP.' },
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Passive tree viewer dan planner.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Price check item dari clipboard.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Map tracker dan profit per jam.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'OAuth, gear, dan tracking skill per level.' },
-    { id: 'settings', label: 'Settings', phase: 1, blurb: 'Lokasi Client.txt, hotkey, notifikasi.' },
+    { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
   ]
 
   let active = $state('dashboard')
@@ -22,8 +26,10 @@
   const current = $derived(pages.find((p) => p.id === active)!)
 
   onMount(async () => {
+    startLogStore()
     try {
       info = await appInfo()
+      if (info.start_page && pages.some((p) => p.id === info!.start_page)) active = info.start_page
     } catch (e) {
       error = String(e)
     }
@@ -64,6 +70,13 @@
           <p class="muted">Menghubungi backend...</p>
         {/if}
       </section>
+    {:else if active === 'leveling'}
+      <Leveling />
+    {:else if active === 'settings'}
+      <div class="stack">
+        <MonitorSettings />
+        <LogSettings />
+      </div>
     {:else}
       <section class="card">
         <p class="muted">Belum dibuat. Dijadwalkan di Fase {current.phase} (lihat <code>plan.md</code>).</p>
@@ -118,12 +131,9 @@
     overflow: auto;
   }
 
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 16px;
-    max-width: 640px;
+  .stack {
+    display: grid;
+    gap: 12px;
   }
 
   .muted {

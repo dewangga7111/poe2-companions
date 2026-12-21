@@ -1,4 +1,10 @@
+mod log_watch;
+mod placement;
+mod settings;
+mod window;
+
 use serde::Serialize;
+use tauri::Manager;
 
 /// Basic facts about the running app, shown on the dashboard.
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -7,6 +13,8 @@ pub struct AppInfo {
     pub os: &'static str,
     pub arch: &'static str,
     pub debug: bool,
+    /// Page to open at start, from env `POE2_COMPANION_PAGE`. Dev aid for screenshots.
+    pub start_page: Option<String>,
 }
 
 impl AppInfo {
@@ -16,6 +24,7 @@ impl AppInfo {
             os: std::env::consts::OS,
             arch: std::env::consts::ARCH,
             debug: cfg!(debug_assertions),
+            start_page: std::env::var("POE2_COMPANION_PAGE").ok(),
         }
     }
 }
@@ -27,7 +36,24 @@ fn app_info() -> AppInfo {
 
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info])
+        .setup(|app| {
+            let path = app.path().app_config_dir()?.join("settings.json");
+            let settings = settings::load(&path);
+            app.manage(window::AppState::new(settings, path));
+            app.manage(log_watch::LogState::default());
+            window::create_main(app.handle())?;
+            log_watch::start(app.handle());
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            window::list_monitors,
+            window::move_to_monitor,
+            window::window_settings,
+            window::set_start_monitor,
+            log_watch::log_status,
+            log_watch::set_log_path,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
@@ -46,7 +72,7 @@ mod tests {
     #[test]
     fn app_info_serializes_with_expected_keys() {
         let json = serde_json::to_value(AppInfo::current()).unwrap();
-        for key in ["version", "os", "arch", "debug"] {
+        for key in ["version", "os", "arch", "debug", "start_page"] {
             assert!(json.get(key).is_some(), "missing key {key}");
         }
     }

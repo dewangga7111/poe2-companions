@@ -82,6 +82,10 @@ Tree viewer dipakai juga untuk melacak perkembangan skill karakter player.
 - Riwayat respec: node yang dilepas di antara dua snapshot.
 - Riwayat skill gem: kapan skill / support didapat dan diganti, serta level gem.
 - Bisa melacak beberapa karakter sekaligus (misalnya karakter utama dan alt).
+- Sumber real-time: log mencatat setiap passive yang diambil atau dilepas
+  (`Successfully allocated passive skill id: ...`), dengan `id` yang sama dengan field `id`
+  di data tree resmi. Tracking per level bisa jalan tanpa OAuth. OAuth tetap dipakai untuk
+  snapshot lengkap (node yang diambil sebelum app terpasang, skill gem, gear).
 
 ### E. Karakter / build
 - Login OAuth, ambil karakter, tampilkan gear, export ke PoB2.
@@ -152,11 +156,26 @@ Build lokal memakai toolchain `x86_64-pc-windows-gnu` + MinGW. Linker memberi wa
 Toolchain MSVC tidak memunculkan warning ini.
 
 ### Fase 1 — Log & leveling (tanpa network)
-- [ ] `poe-log`: tail `Client.txt`, auto-detect lokasi instalasi (Steam / standalone).
-- [ ] Parser event + unit test memakai sampel log nyata.
-- [ ] Zone / level tracker, act timer, death log.
+- [x] Window dibuka di monitor sekunder tanpa mengambil fokus dari game. Posisi terakhir
+      diingat, dan monitor awal bisa dipilih di Settings.
+- [x] `poe-log`: tail `Client.txt` (mulai dari 2 MB terakhir untuk memulihkan state),
+      auto-detect lokasi instalasi (standalone + semua Steam library).
+- [x] Parser event + unit test. Sampel test memakai nama palsu; log asli dicek lewat
+      `cargo run -p poe-log --example summarize` (hanya menampilkan jumlah per event).
+- [x] Halaman Leveling: karakter, area + area level, death per sesi, feed aktivitas,
+      passive yang tercatat di log.
+- [ ] Act timer dan split per act.
+- [ ] Death log detail (lokasi, area level) dan statistiknya.
 - [ ] Panel whisper + notifikasi ke HP (Discord webhook / ntfy).
-- [ ] Tray icon dan settings (lokasi log, hotkey).
+- [ ] Tray icon dan hotkey.
+
+Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
+- Zone: `Generating level N area "ID" with seed S` (DEBUG), lalu `[SCENE] Set Source [Nama]`.
+  Tidak ada baris "You have entered" seperti PoE1.
+- Level / death: `: Nama (Class) is now level N`, `: Nama has been slain.`
+- Passive: `Successfully allocated passive skill id: <node id>, name: <nama>`, dan
+  `Successfully unallocated ...`. Node bisa tercatat dua kali (kemungkinan weapon set 1 dan 2).
+- Chat: prefix `#` global, `$` trade, `%` party, `&` guild, `@From` / `@To` whisper.
 
 ### Fase 2 — Skill tree
 - [ ] `poe-tree`: load `data.json`, bangun graph, pathing BFS.

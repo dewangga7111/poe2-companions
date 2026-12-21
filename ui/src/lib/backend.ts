@@ -1,11 +1,83 @@
-// Typed wrappers around Tauri commands defined in src-tauri/src/lib.rs.
+// Typed wrappers around Tauri commands defined in src-tauri/src.
 import { invoke } from '@tauri-apps/api/core'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 export type AppInfo = {
   version: string
   os: string
   arch: string
   debug: boolean
+  /** Dev aid: page to open at start, from env POE2_COMPANION_PAGE. */
+  start_page: string | null
+}
+
+export type Rect = { x: number; y: number; width: number; height: number }
+
+export type Monitor = {
+  name: string
+  rect: Rect
+  scale: number
+  primary: boolean
+  /** The app window is on this monitor now. */
+  current: boolean
+}
+
+export type WindowSettings = {
+  /** null = automatic (largest non-primary monitor) */
+  start_monitor: string | null
+  auto_monitor: string | null
 }
 
 export const appInfo = () => invoke<AppInfo>('app_info')
+export const listMonitors = () => invoke<Monitor[]>('list_monitors')
+export const moveToMonitor = (name: string) => invoke<void>('move_to_monitor', { name })
+export const windowSettings = () => invoke<WindowSettings>('window_settings')
+export const setStartMonitor = (name: string | null) => invoke<void>('set_start_monitor', { name })
+
+// ---- Client.txt watcher (src-tauri/src/log_watch.rs, crates/poe-log) ----
+
+export type ChatChannel =
+  | 'local' | 'global' | 'trade' | 'party' | 'guild' | 'whisper_from' | 'whisper_to'
+
+export type LogEvent =
+  | { type: 'session_start' }
+  | { type: 'area_generated'; area_level: number; area_id: string; seed: number }
+  | { type: 'scene_entered'; name: string }
+  | { type: 'loading_screen'; area: string; seconds: number }
+  | { type: 'level_up'; character: string; class: string; level: number }
+  | { type: 'death'; character: string }
+  | { type: 'passive_allocated'; id: string; name: string }
+  | { type: 'passive_unallocated'; id: string; name: string }
+  | { type: 'passive_points_received'; amount: number; weapon_set: boolean }
+  | { type: 'chat'; channel: ChatChannel; guild: string | null; sender: string; message: string }
+  | { type: 'player_joined'; name: string }
+  | { type: 'player_left'; name: string }
+  | { type: 'trade_accepted' }
+  | { type: 'trade_cancelled' }
+  | { type: 'afk'; on: boolean }
+  | { type: 'game_focus'; focused: boolean }
+
+/** Timestamps are the game's local time, "YYYY-MM-DDTHH:MM:SS". */
+export type Session = {
+  started_at: string | null
+  character: { name: string; class: string; level: number } | null
+  area: { name: string; level: number | null; id: string | null; entered_at: string } | null
+  deaths: number
+  passives: { id: string; name: string; at: string }[]
+  afk: boolean
+  game_focused: boolean | null
+  recent: { at: string; event: LogEvent }[]
+}
+
+export type LogStatus = {
+  path: string | null
+  auto_detected: boolean
+  exists: boolean
+  error: string | null
+  session: Session
+}
+
+export const logStatus = () => invoke<LogStatus>('log_status')
+export const setLogPath = (path: string | null) => invoke<LogStatus>('set_log_path', { path })
+export const onLogStatus = (cb: (s: LogStatus) => void): Promise<UnlistenFn> =>
+  listen<LogStatus>('log-status', (e) => cb(e.payload))

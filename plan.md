@@ -202,7 +202,11 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [ ] Rencana per level (node mana diambil di level berapa).
 
 ### Fase 3 — Price check
-- [ ] `poe-item`: parser teks item (English dulu).
+- [x] `poe-item`: parser teks item English, format Ctrl+C dan Ctrl+Alt+C (nama affix, tier,
+      range roll, mod hybrid), DPS senjata, defence, syarat, flag. Diuji dengan fixture sendiri
+      dan 32 contoh item dari test Exiled Exchange 2.
+- [x] Watcher clipboard berbasis event Windows (tanpa polling). Hanya teks item yang disimpan.
+- [x] Halaman Price Check: mod per jenis, tier berwarna, bar kualitas roll, DPS, tempel teks manual.
 - [ ] `poe-trade`: search + fetch dengan rate limiter.
 - [ ] Overlay hasil price check, tier mod, DPS.
 

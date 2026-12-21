@@ -158,3 +158,71 @@ export type HotkeyStatus = {
 export const hotkeyStatus = () => invoke<HotkeyStatus>('hotkey_status')
 /** Registers the new hotkey; rejects with a readable message and keeps the old one on failure. */
 export const setHotkey = (hotkey: string) => invoke<HotkeyStatus>('set_hotkey', { hotkey })
+
+// ---- copied items (crates/poe-item, src-tauri/src/item_watch.rs) ----
+
+export type Rarity = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem' | 'other'
+export type ModKind = 'implicit' | 'enchant' | 'rune' | 'prefix' | 'suffix' | 'unique' | 'explicit'
+export type DamageType = 'physical' | 'fire' | 'cold' | 'lightning' | 'chaos'
+
+export type Stat = {
+  text: string
+  /** `text` with numbers replaced by `#`. */
+  template: string
+  values: number[]
+  ranges: ([number, number] | null)[]
+}
+
+export type ItemMod = {
+  kind: ModKind
+  name: string | null
+  tier: number | null
+  tags: string[]
+  fractured: boolean
+  desecrated: boolean
+  crafted: boolean
+  stats: Stat[]
+}
+
+export type Item = {
+  class: string
+  rarity: Rarity
+  name: string | null
+  base: string
+  item_level: number | null
+  quality: number | null
+  requirements: { level: number | null; str: number | null; dex: number | null; int: number | null }
+  sockets: string | null
+  stack_size: [number, number] | null
+  waystone_tier: number | null
+  gem_level: number | null
+  weapon: {
+    damage: { kind: DamageType; min: number; max: number }[]
+    crit: number | null
+    attacks_per_second: number | null
+    reload_time: number | null
+  } | null
+  defences: {
+    armour: number | null
+    evasion: number | null
+    energy_shield: number | null
+    block: number | null
+  }
+  properties: { name: string; value: string; augmented: boolean }[]
+  granted_skills: string[]
+  mods: ItemMod[]
+  corrupted: boolean
+  unidentified: boolean
+  mirrored: boolean
+  fractured: boolean
+  /** Copied with Ctrl+Alt+C: tiers and roll ranges known. */
+  advanced: boolean
+}
+
+export type CopiedItem = { at: number; text: string; item: Item }
+export type ItemStatus = { last: CopiedItem | null; error: string | null }
+
+export const itemStatus = () => invoke<ItemStatus>('item_status')
+export const parseItemText = (text: string) => invoke<Item>('parse_item_text', { text })
+export const onItemCopied = (cb: (c: CopiedItem) => void): Promise<UnlistenFn> =>
+  listen<CopiedItem>('item-copied', (e) => cb(e.payload))

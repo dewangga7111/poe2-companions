@@ -1,0 +1,19 @@
+Item Class: Bows
+Rarity: Rare
+Gale Thirst
+Rider Bow
+--------
+Physical Damage: 36-61
+Elemental Damage: 27-36 (fire), 9-13 (cold), 5-82 (lightning)
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Requires: Level 51, 103 (augmented) Dex
+--------
+Item Level: 80
+--------
+Adds 5 to 82 Lightning Damage
+Adds 27 to 36 Fire Damage
+Adds 9 to 13 Cold Damage
++57 to Accuracy Rating
+15% increased Light Radius

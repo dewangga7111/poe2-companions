@@ -1,6 +1,7 @@
 // Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
 // Only active outside Tauri, so the real app never shows it.
-import type { LogStatus } from './backend'
+import type { CopiedItem, Item, LogStatus } from './backend'
+import demoItemData from './demo-item.json'
 
 export const isDemo = () =>
   new URLSearchParams(location.search).has('demo') && !('__TAURI_INTERNALS__' in window)
@@ -49,3 +50,10 @@ export const DEMO_PLAN = {
     '59881', '59915', '60505', '61196', '61312', '65009', '7741', '8975',
   ],
 }
+
+/** Parsed by poe-item from crates/poe-item/tests/items/crossbow_everything.txt. */
+export const demoItem = (): CopiedItem => ({
+  at: Date.now() - 30_000,
+  text: demoItemData.text,
+  item: demoItemData.item as Item,
+})

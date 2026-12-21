@@ -1,0 +1,15 @@
+[package]
+name = "poe-item"
+description = "Parse Path of Exile 2 item text copied with Ctrl+C or Ctrl+Alt+C"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

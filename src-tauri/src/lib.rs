@@ -1,4 +1,5 @@
 mod hotkey;
+mod item_watch;
 mod log_watch;
 mod notify;
 mod placement;
@@ -47,10 +48,12 @@ pub fn run() {
             app.manage(window::AppState::new(settings, path));
             app.manage(log_watch::LogState::default());
             app.manage(hotkey::HotkeyState::default());
+            app.manage(item_watch::ItemState::default());
             window::create_main(app.handle())?;
             tray::create(app.handle())?;
             log_watch::start(app.handle());
             hotkey::start(app.handle());
+            item_watch::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -68,6 +71,8 @@ pub fn run() {
             pob_link::fetch_pob_link,
             hotkey::hotkey_status,
             hotkey::set_hotkey,
+            item_watch::item_status,
+            item_watch::parse_item_text,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,0 +1,14 @@
+Item Class: Belts
+Rarity: Magic
+Hale Heavy Belt of the Lizard
+--------
+Requires: Level 12
+--------
+Item Level: 20
+--------
++11 to Strength (implicit)
+--------
++25 to maximum Life
+Regenerate 2.1 Life per second
+--------
+Note: ~price 1 exalted

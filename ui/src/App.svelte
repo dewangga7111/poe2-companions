@@ -8,7 +8,9 @@
   import NotifySettings from './lib/NotifySettings.svelte'
   import HotkeySettings from './lib/HotkeySettings.svelte'
   import SkillTree from './lib/tree/SkillTree.svelte'
+  import { startItemStore } from './lib/itemStore.svelte'
   import { startLogStore } from './lib/logStore.svelte'
+  import PriceCheck from './lib/PriceCheck.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
 
@@ -17,7 +19,7 @@
     { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, waktu per act, death, dan passive dari Client.txt.' },
     { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper dan permintaan trade dari Client.txt.' },
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Planner passive tree, ditandai dengan passive yang tercatat di log.' },
-    { id: 'price', label: 'Price Check', phase: 3, blurb: 'Price check item dari clipboard.' },
+    { id: 'price', label: 'Price Check', phase: 3, blurb: 'Item yang di-copy di game (Ctrl+C): mod, tier, DPS.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Map tracker dan profit per jam.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'OAuth, gear, dan tracking skill per level.' },
     { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
@@ -32,6 +34,8 @@
 
   onMount(async () => {
     startLogStore()
+    // an item copied in game opens Price Check (the window is not brought forward)
+    startItemStore(() => (active = 'price'))
     try {
       info = await appInfo()
       if (info.start_page && pages.some((p) => p.id === info!.start_page)) active = info.start_page
@@ -81,6 +85,8 @@
       <Trade />
     {:else if active === 'tree'}
       <SkillTree />
+    {:else if active === 'price'}
+      <PriceCheck />
     {:else if active === 'settings'}
       <div class="stack">
         <MonitorSettings />

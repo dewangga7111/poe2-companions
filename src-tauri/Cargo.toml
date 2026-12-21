@@ -1,0 +1,20 @@
+[package]
+name = "poe2-companion"
+description = "Companion desktop app for Path of Exile 2"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "poe2_companion_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

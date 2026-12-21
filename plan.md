@@ -1,0 +1,201 @@
+# PoE2 Companion — Plan
+
+Aplikasi desktop companion untuk Path of Exile 2, ditulis dengan Rust (Tauri 2).
+Tujuan: satu aplikasi native yang ringan, menggabungkan trading, leveling, skill tree, dan
+analitik sesi. Tool yang ada sekarang (Exiled Exchange 2, Sidekick, Lailloken UI, PoE Overlay II)
+terpisah-pisah dan kebanyakan berbasis Electron/Overwolf.
+
+## 1. Prinsip & batasan (ToS GGG)
+
+Aplikasi hanya boleh:
+- Membaca file log `Client.txt`.
+- Membaca clipboard (teks item hasil Ctrl+C).
+- Memanggil API resmi / publik GGG (trade, currency exchange, OAuth character, data tree).
+- Mengirim **satu** aksi per satu tekan hotkey (misalnya satu chat command, atau satu Ctrl+C).
+
+Aplikasi tidak boleh:
+- Membaca atau menulis memory proses game.
+- Inject DLL, hook rendering, atau memodifikasi file game.
+- Automasi input (macro, multi-aksi per hotkey, auto-pickup, dan sejenisnya).
+
+GGG tidak pernah menyetujui tool pihak ketiga secara resmi. Semua fitur harus tetap read-only.
+
+## 2. Sumber data
+
+| Sumber | Isi | Catatan |
+|---|---|---|
+| `Client.txt` | zone masuk, level up, whisper, kematian, player join/leave | Bisa sangat besar; tail dari posisi akhir file. Format bisa berubah tiap patch. |
+| Clipboard | teks item (Ctrl+C / Ctrl+Alt+C) | Teks berbeda per bahasa client. MVP: hanya English. |
+| Trade API (`pathofexile.com/api/trade2`) | search & fetch listing | Rate limit lewat header `X-Rate-Limit-*`. Wajib User-Agent yang jelas. |
+| Currency Exchange API | rasio currency | Bisa diakses publik. |
+| OAuth API resmi | character (realm `poe2`): equipment, inventory, passive | Endpoint stash hanya untuk PoE1. |
+| `grindinggear/poe2-skilltree-export` | data passive tree + aset gambar | Resmi dari GGG. Rilis `1.0.0` (2026-12-11). |
+| poe2db / ekstrak file game | mod, base item, tier | Untuk fase crafting. Perlu dicek lisensinya. |
+
+## 3. Fitur
+
+### A. Trading
+- Price check overlay: hotkey memicu Ctrl+C, parse item, lalu search ke trade API.
+  Tampilkan tier mod (T1, T2, ...), DPS/eDPS senjata, dan armour/evasion/ES.
+- Panel trade masuk: daftar whisper beserta item dan harga. Tombol invite / trade / thanks / kick
+  (satu klik = satu chat command).
+- Notifikasi whisper ke HP lewat Discord webhook atau ntfy (berguna saat AFK).
+- Tracker rasio currency dengan grafik historis.
+
+### B. Leveling / campaign
+- Zone tracker dengan catatan dan gambar layout per zone.
+- Timer per act dan split ala speedrun, dibandingkan dengan personal best.
+- Kalkulator XP penalty (level monster dibanding level karakter).
+- Import PoB2 code, lalu checklist skill gem dan passive per level.
+- Checklist ascendancy trial dan quest reward (spirit, +resistance).
+
+### C. Endgame / mapping
+- Map session tracker: durasi per map, jumlah kematian, profit per jam.
+- Cek waystone: Ctrl+C waystone, tandai mod berbahaya sesuai profil build.
+- Checklist atlas progress: tower, citadel, boss pinnacle.
+- Statistik mechanic: breach, delirium, ritual, expedition.
+
+### D. Passive skill tree viewer
+Prototype sudah jalan: `prototype/tree-viewer.html` (lihat bagian 5, Fase 0).
+
+- Render seluruh tree dari data resmi GGG (5.593 node, 2.046 group, 12 class).
+  Node tanpa koneksi (socket khusus, notable dari jewel) disembunyikan.
+- Pan / zoom, tooltip node (nama + stats), search node (highlight hasil).
+- Alokasi node manual dengan penghitung poin, dan pathing otomatis ke node tujuan (BFS).
+  Preview path saat hover, dan lepas node beserta cabang yang terputus.
+- Ringkasan stat dari semua node yang dialokasikan.
+- Import / export tree dari PoB2 code dan dari karakter (OAuth).
+- Overlay "rencana per level": node mana yang diambil di level berapa.
+- Tampilkan ascendancy tree per class.
+- Diff dua tree (misalnya build sekarang vs build target).
+
+### D2. Tracking skill player
+Tree viewer dipakai juga untuk melacak perkembangan skill karakter player.
+
+- Snapshot tree karakter dari OAuth character API (realm `poe2`, data `passives`).
+  Snapshot diambil otomatis saat log mendeteksi level up, dan bisa diambil manual.
+- Simpan snapshot di SQLite per karakter: waktu, level, node yang dialokasikan,
+  ascendancy, dan skill gem yang terpasang.
+- Timeline: geser slider level untuk melihat tree karakter di level tertentu (replay).
+- Bandingkan tree aktual dengan rencana build (PoB2 code): node yang kurang, node yang
+  menyimpang, dan saran node berikutnya menuju rencana.
+- Riwayat respec: node yang dilepas di antara dua snapshot.
+- Riwayat skill gem: kapan skill / support didapat dan diganti, serta level gem.
+- Bisa melacak beberapa karakter sekaligus (misalnya karakter utama dan alt).
+
+### E. Karakter / build
+- Login OAuth, ambil karakter, tampilkan gear, export ke PoB2.
+- Diff gear: bandingkan item baru dengan item yang sedang dipakai.
+- Cheat sheet mekanik boss.
+
+### F. Utility
+- Loot filter manager: download dan update NeverSink. Quick edit "hide base ini" dari item yang
+  di-Ctrl+C.
+- Death log (penyebab, lokasi) dan statistiknya.
+- Hotkey chat command: `/hideout`, `/exit`, `/kingsmarch`.
+- Riwayat chat yang bisa dicari.
+- Dashboard analitik di SQLite: playtime, level per jam, profit per league.
+
+### G. Crafting (fase lanjut)
+- Viewer mod pool per base dan item level.
+- Peluang hasil essence / omen.
+
+## 4. Arsitektur
+
+```
+poe2-companion/
+├── Cargo.toml                 # workspace
+├── crates/
+│   ├── poe-log/               # tail + parse Client.txt -> event
+│   ├── poe-item/              # parse teks item dari clipboard
+│   ├── poe-trade/             # client trade API + rate limiter
+│   ├── poe-tree/              # load data tree, graph, pathing, decode PoB code
+│   └── poe-store/             # SQLite (rusqlite): riwayat, analitik, snapshot tree karakter
+├── src-tauri/                 # app Tauri: command, event, hotkey, tray, window overlay
+├── ui/                        # frontend (Svelte + TypeScript + Vite)
+│   └── tree/                  # renderer skill tree (Canvas 2D, upgrade ke WebGL bila perlu)
+└── prototype/                 # eksperimen sekali pakai (contoh: tree-viewer.html)
+```
+
+Crate utama:
+- `tauri` 2, `tauri-plugin-global-shortcut`, `tray-icon`
+- `arboard` (clipboard), `enigo` (kirim Ctrl+C)
+- `reqwest`, `governor` (rate limit), `tokio`
+- `rusqlite`, `serde`, `serde_json`, `regex`
+- `windows` (deteksi window game yang sedang fokus)
+
+Alur event:
+1. `poe-log` membaca baris baru `Client.txt` dan mengubahnya menjadi enum `LogEvent`
+   (`ZoneEntered`, `LevelUp`, `Whisper`, `Death`, ...).
+2. `src-tauri` meneruskan event ke frontend lewat `emit`, dan menyimpannya ke `poe-store`.
+3. Frontend menampilkan panel / overlay sesuai event.
+
+Overlay:
+- Window transparan, always-on-top, click-through (`set_ignore_cursor_events`).
+- Hanya tampil saat window game sedang fokus.
+- Game harus mode windowed atau borderless (overlay tidak bisa di exclusive fullscreen).
+
+## 5. Roadmap
+
+### Fase 0 — Fondasi
+- [x] Riset tool yang sudah ada dan sumber data.
+- [x] Prototype viewer skill tree (`prototype/tree-viewer.html`).
+- [x] Scaffold workspace Cargo + Tauri 2 + Svelte 5 (shell app dengan sidebar per fitur,
+      command `app_info` sebagai contoh komunikasi Rust ke UI).
+- [x] CI sederhana (GitHub Actions, `windows-latest`): `npm run check`, `cargo fmt`,
+      `cargo clippy -D warnings`, `cargo test`.
+- [x] Icon app dan README.
+
+Catatan: crate di `crates/` dibuat saat fasenya dimulai (`poe-log` di Fase 1, dan seterusnya).
+Build lokal memakai toolchain `x86_64-pc-windows-gnu` + MinGW. Linker memberi warning
+`.rsrc merge failure: multiple non-default manifests`, tapi app tetap jalan normal.
+Toolchain MSVC tidak memunculkan warning ini.
+
+### Fase 1 — Log & leveling (tanpa network)
+- [ ] `poe-log`: tail `Client.txt`, auto-detect lokasi instalasi (Steam / standalone).
+- [ ] Parser event + unit test memakai sampel log nyata.
+- [ ] Zone / level tracker, act timer, death log.
+- [ ] Panel whisper + notifikasi ke HP (Discord webhook / ntfy).
+- [ ] Tray icon dan settings (lokasi log, hotkey).
+
+### Fase 2 — Skill tree
+- [ ] `poe-tree`: load `data.json`, bangun graph, pathing BFS.
+- [ ] Renderer tree di Tauri (port dari prototype), pakai aset gambar resmi.
+- [ ] Alokasi node, penghitung poin, search.
+- [ ] Decode / encode PoB2 code untuk passive.
+
+### Fase 3 — Price check
+- [ ] `poe-item`: parser teks item (English dulu).
+- [ ] `poe-trade`: search + fetch dengan rate limiter.
+- [ ] Overlay hasil price check, tier mod, DPS.
+
+### Fase 4 — Mapping & analitik
+- [ ] Map session tracker dan profit per jam.
+- [ ] Cek waystone dengan profil build.
+- [ ] Dashboard SQLite (grafik playtime, level, profit).
+
+### Fase 5 — Akun, build & tracking skill
+- [ ] OAuth (PKCE) ke API resmi, ambil karakter realm `poe2`.
+- [ ] Tampilkan gear dan tree karakter, export ke PoB2.
+- [ ] Snapshot tree + skill gem per level (otomatis dari event `LevelUp` di log).
+- [ ] Timeline / replay tree per level, dan riwayat respec.
+- [ ] Bandingkan tree aktual dengan rencana PoB2, plus saran node berikutnya.
+
+### Fase 6 — Crafting (opsional)
+- [ ] Data mod pool, viewer, dan kalkulator peluang.
+
+## 6. Risiko
+
+- Format `Client.txt` dan teks item bisa berubah setiap patch. Mitigasi: parser berbasis regex
+  yang mudah diupdate, plus test dengan sampel log per versi.
+- Trade API bisa kena rate limit atau diblok. Mitigasi: hormati header rate limit, cache hasil.
+- Data tree berubah setiap league. Mitigasi: versi data disimpan per folder (`tree/1.0.0/`), dan
+  app bisa download versi baru dari repo GGG.
+- Client non-English memakai teks berbeda. Mitigasi: MVP English dulu, tabel terjemahan nanti.
+
+## 7. Referensi
+
+- Data tree resmi: https://github.com/grindinggear/poe2-skilltree-export
+- Developer API GGG: https://www.pathofexile.com/developer/docs
+- Terms of Use: https://www.pathofexile.com/legal/terms-of-use-and-privacy-policy
+- Tool pembanding: Exiled Exchange 2, Sidekick, Lailloken UI, PoE Overlay II, Path of Building 2

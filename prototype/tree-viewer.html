@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PoE2 Passive Tree — Prototype</title>
+<style>
+  :root {
+    --bg: #0b0a09;
+    --panel: #16130f;
+    --border: #3a3127;
+    --text: #e8dcc4;
+    --muted: #9a8c75;
+    --gold: #d4a94a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 13px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; cursor: grab; }
+  canvas.dragging { cursor: grabbing; }
+  #bar {
+    position: fixed; top: 10px; left: 10px; display: flex; gap: 8px; align-items: center;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+  }
+  #bar select, #bar input, #bar button {
+    background: #0f0d0b; color: var(--text); border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 8px; font: inherit;
+  }
+  #bar button { cursor: pointer; }
+  #bar button:hover { border-color: var(--gold); }
+  #bar label { color: var(--muted); display: flex; gap: 4px; align-items: center; }
+  #points { color: var(--gold); font-weight: 600; min-width: 90px; }
+  #side {
+    position: fixed; top: 60px; right: 10px; bottom: 10px; width: 300px; overflow: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px;
+  }
+  #side h3 { margin: 0 0 6px; font-size: 13px; color: var(--gold); }
+  #side ul { margin: 0; padding-left: 16px; }
+  #side li { margin-bottom: 2px; }
+  #side .hint { color: var(--muted); }
+  #tip {
+    position: fixed; pointer-events: none; display: none; max-width: 340px;
+    background: rgba(12,10,8,.96); border: 1px solid var(--gold); border-radius: 4px; padding: 8px 10px;
+  }
+  #tip .name { color: var(--gold); font-weight: 600; font-size: 14px; }
+  #tip .kind { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  #tip .stats { margin-top: 6px; color: #8fb8ff; white-space: pre-line; }
+  #tip .flavour { margin-top: 6px; color: #b58a4c; font-style: italic; }
+  #tip .path { margin-top: 6px; color: #7fd07f; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="bar">
+  <select id="cls"></select>
+  <input id="search" placeholder="Cari node / stat..." size="22">
+  <span id="found" class="hint"></span>
+  <label><input type="checkbox" id="asc"> Ascendancy</label>
+  <button id="reset">Reset</button>
+  <button id="fit">Fit</button>
+  <span id="points"></span>
+</div>
+
+<div id="side">
+  <h3>Ringkasan stat</h3>
+  <div id="summary" class="hint">Pilih class, lalu klik node untuk alokasi.</div>
+</div>
+
+<div id="tip"></div>
+
+<script src="tree-data.js"></script>
+<script>
+"use strict";
+const D = window.TREE_DATA;
+
+// ---------- data prep ----------
+const nodes = new Map();          // id -> node
+for (const [id, n] of Object.entries(D.nodes)) {
+  if (n.x === undefined) continue; // "root"
+  n.id = id;
+  n.kind = n.classStartIndex ? "start"
+        : n.isAscendancyStart ? "ascStart"
+        : n.isKeystone ? "keystone"
+        : n.isJewelSocket ? "jewel"
+        : n.isMastery ? "mastery"
+        : n.isNotable ? "notable"
+        : "normal";
+  n.r = { start: 70, ascStart: 45, keystone: 62, jewel: 38, mastery: 44, notable: 42, normal: 26 }[n.kind];
+  n.adj = new Set();
+  nodes.set(id, n);
+}
+
+// edges: undirected, keep arc info when available
+const edges = [];
+const seen = new Set();
+for (const n of nodes.values()) {
+  const arcs = new Map((n.connections || []).map(c => [c.to, c]));
+  for (const to of n.out) {
+    const m = nodes.get(to);
+    if (!m) continue;
+    if ((n.ascendancyId || "") !== (m.ascendancyId || "")) continue;
+    const key = n.id < to ? n.id + "-" + to : to + "-" + n.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    n.adj.add(to); m.adj.add(n.id);
+    if (n.hideConnection || m.hideConnection) continue;
+    if (n.kind === "start" || m.kind === "start") { /* still draw, short spokes */ }
+    edges.push({ a: n, b: m, arc: arcs.get(to) });
+  }
+}
+
+const cleanStat = s => s.replace(/\[([^\]|]*\|)?([^\]]*)\]/g, "$2");
+
+// nodes without any edge (special sockets, jewel-granted notables) are not part of the tree
+for (const [id, n] of nodes) {
+  if (n.adj.size === 0) nodes.delete(id);
+  else n.name = cleanStat(n.name);
+}
+
+// ---------- view state ----------
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+let scale = 0.02, ox = 0, oy = 0;      // screen = world * scale + offset
+let showAsc = false;
+let startNode = null;
+let classIdx = -1;
+const alloc = new Set();
+let hover = null;
+let preview = [];                       // path preview ids
+let matches = new Set();
+
+const toScreen = (x, y) => [x * scale + ox, y * scale + oy];
+const toWorld  = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
+const visible  = n => showAsc || !n.ascendancyId;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  draw();
+}
+
+function fit() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of nodes.values()) {
+    if (!visible(n)) continue;
+    x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y);
+    x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y);
+  }
+  scale = Math.min((W - 340) / (x1 - x0), (H - 80) / (y1 - y0)) * 0.95;
+  ox = (W - 320) / 2 - (x0 + x1) / 2 * scale;
+  oy = H / 2 + 20 - (y0 + y1) / 2 * scale;
+  draw();
+}
+
+function centerOn(n, s) {
+  if (s) scale = s;
+  ox = (W - 320) / 2 - n.x * scale;
+  oy = H / 2 - n.y * scale;
+}
+
+// ---------- drawing ----------
+const COLOR = {
+  normal: "#8a7f6c", notable: "#d4a94a", keystone: "#e2643c", jewel: "#4fb3c9",
+  mastery: "#5d564a", start: "#c9b48a", ascStart: "#b48ae0",
+};
+
+function edgePath(e) {
+  const [ax, ay] = toScreen(e.a.x, e.a.y);
+  const [bx, by] = toScreen(e.b.x, e.b.y);
+  const c = e.arc;
+  if (c && c.orbit !== 0 && c.orbitX !== undefined) {
+    const [cx, cy] = toScreen(c.orbitX, c.orbitY);
+    const r = Math.hypot(ax - cx, ay - cy);
+    const a1 = Math.atan2(ay - cy, ax - cx);
+    let d = Math.atan2(by - cy, bx - cx) - a1;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    ctx.moveTo(ax, ay);
+    ctx.arc(cx, cy, r, a1, a1 + d, d < 0);
+  } else {
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+  }
+}
+
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#0b0a09";
+  ctx.fillRect(0, 0, W, H);
+
+  const pv = new Set(preview);
+  const lw = Math.max(1, 14 * scale);
+
+  // edges: base, allocated, preview
+  const groups = { base: [], alloc: [], prev: [] };
+  for (const e of edges) {
+    if (!visible(e.a) || !visible(e.b)) continue;
+    const ia = alloc.has(e.a.id), ib = alloc.has(e.b.id);
+    if (ia && ib) groups.alloc.push(e);
+    else if ((pv.has(e.a.id) || ia) && (pv.has(e.b.id) || ib)) groups.prev.push(e);
+    else groups.base.push(e);
+  }
+  const stroke = (list, style, width) => {
+    if (!list.length) return;
+    ctx.beginPath();
+    for (const e of list) edgePath(e);
+    ctx.strokeStyle = style; ctx.lineWidth = width; ctx.stroke();
+  };
+  stroke(groups.base, "#3b342b", lw);
+  stroke(groups.prev, "#7fd07f", lw * 1.4);
+  stroke(groups.alloc, "#e9cf7a", lw * 1.6);
+
+  // nodes
+  const minR = 1.5;
+  for (const n of nodes.values()) {
+    if (!visible(n)) continue;
+    const [x, y] = toScreen(n.x, n.y);
+    const r = Math.max(minR, n.r * scale);
+    if (x < -r || y < -r || x > W + r || y > H + r) continue;
+
+    let fill = n.ascendancyId && n.kind !== "ascStart" ? "#7a5aa0" : COLOR[n.kind];
+    if (alloc.has(n.id)) fill = "#f6e7b0";
+    else if (pv.has(n.id)) fill = "#9be59b";
+
+    ctx.beginPath();
+    if (n.kind === "jewel") {
+      ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
+    } else {
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = fill;
+    ctx.globalAlpha = n.kind === "mastery" && !alloc.has(n.id) ? 0.5 : 1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (n.kind === "keystone" || n.kind === "notable" || n.kind === "start") {
+      ctx.lineWidth = Math.max(1, 5 * scale);
+      ctx.strokeStyle = "#000";
+      ctx.stroke();
+    }
+    if (matches.has(n.id)) {
+      ctx.beginPath(); ctx.arc(x, y, r + Math.max(3, 18 * scale), 0, Math.PI * 2);
+      ctx.strokeStyle = "#3ee0ff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (n === hover) {
+      ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+
+  // labels for class starts & keystones when zoomed in enough
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e8dcc4";
+  for (const n of nodes.values()) {
+    if (!visible(n)) continue;
+    const big = n.kind === "start" || n.kind === "ascStart";
+    if (!(big || (n.kind === "keystone" && scale > 0.05) || (n.kind === "notable" && scale > 0.16))) continue;
+    const [x, y] = toScreen(n.x, n.y);
+    if (x < 0 || y < 0 || x > W || y > H) continue;
+    ctx.font = big ? "600 12px Segoe UI" : "11px Segoe UI";
+    const label = n.kind === "start" ? startLabel(n) : n.name;
+    if (n.kind === "start") {
+      // class starts sit close together: push label outward from tree center
+      const len = Math.hypot(n.x, n.y) || 1;
+      const push = Math.max(40, n.r * scale + 30);
+      ctx.fillText(label, x + n.x / len * push, y + n.y / len * push + 4);
+    } else {
+      ctx.fillText(label, x, y - Math.max(8, n.r * scale + 6));
+    }
+  }
+}
+
+function startLabel(n) {
+  return n.classStartIndex.map(i => D.classes[i].name).join(" / ");
+}
+
+// ---------- pathing ----------
+function passable(n) {
+  if (!n || !visible(n)) return false;
+  if (n.kind === "start" && n !== startNode) return false;
+  if (n.unlockConstraint || n.isMultipleChoiceOption) return false;
+  return true;
+}
+
+// shortest path (BFS) from any allocated node to target; returns new ids to allocate
+function pathTo(target) {
+  if (!startNode || alloc.has(target.id) || !passable(target)) return [];
+  if ((target.ascendancyId || "") !== "") return [];   // prototype: main tree only
+  const prev = new Map();
+  const q = [];
+  for (const id of alloc) { prev.set(id, null); q.push(id); }
+  while (q.length) {
+    const id = q.shift();
+    if (id === target.id) break;
+    for (const nb of nodes.get(id).adj) {
+      if (prev.has(nb)) continue;
+      const m = nodes.get(nb);
+      if (!passable(m) || m.ascendancyId) continue;
+      prev.set(nb, id);
+      q.push(nb);
+    }
+  }
+  if (!prev.has(target.id)) return [];
+  const out = [];
+  for (let id = target.id; id && !alloc.has(id); id = prev.get(id)) out.push(id);
+  return out;
+}
+
+// remove node, then drop anything no longer connected to the start
+function deallocate(n) {
+  if (n === startNode) return;
+  alloc.delete(n.id);
+  const keep = new Set([startNode.id]);
+  const q = [startNode.id];
+  while (q.length) {
+    for (const nb of nodes.get(q.shift()).adj) {
+      if (alloc.has(nb) && !keep.has(nb)) { keep.add(nb); q.push(nb); }
+    }
+  }
+  for (const id of [...alloc]) if (!keep.has(id)) alloc.delete(id);
+}
+
+// ---------- UI ----------
+const tip = document.getElementById("tip");
+const pointsEl = document.getElementById("points");
+const summaryEl = document.getElementById("summary");
+
+function kindLabel(n) {
+  if (n.ascendancyId) return "Ascendancy " + n.kind;
+  if (n.isGenericAttribute) return "Attribute";
+  return { normal: "Passive", notable: "Notable", keystone: "Keystone", jewel: "Jewel socket",
+           mastery: "Mastery", start: "Class start", ascStart: "Ascendancy" }[n.kind];
+}
+
+function showTip(n, mx, my) {
+  if (!n) { tip.style.display = "none"; return; }
+  const name = n.kind === "start" ? startLabel(n) : n.name;
+  let stats = (n.stats || []).map(cleanStat).join("\n");
+  if (n.isGenericAttribute) stats = "+5 Strength / Dexterity / Intelligence (pilih satu)";
+  let html = `<div class="name">${esc(name)}</div><div class="kind">${kindLabel(n)}</div>`;
+  if (stats) html += `<div class="stats">${esc(stats)}</div>`;
+  if (n.flavourText) html += `<div class="flavour">${esc(n.flavourText.join(" "))}</div>`;
+  if (preview.length) html += `<div class="path">Klik: +${preview.length} poin</div>`;
+  else if (alloc.has(n.id) && n !== startNode) html += `<div class="path">Klik: lepas node</div>`;
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(mx + 16, W - tw - 8) + "px";
+  tip.style.top = Math.min(my + 16, H - th - 8) + "px";
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function updateSide() {
+  const used = startNode ? alloc.size - 1 : 0;
+  pointsEl.textContent = startNode ? `${used} poin` : "";
+  if (!startNode) return;
+  const counts = new Map();
+  const notables = [];
+  for (const id of alloc) {
+    const n = nodes.get(id);
+    if (n.kind === "notable" || n.kind === "keystone") notables.push(n.name);
+    const lines = n.isGenericAttribute ? ["+5 to any Attribute"] : (n.stats || []).map(cleanStat);
+    for (const s of lines) counts.set(s, (counts.get(s) || 0) + 1);
+  }
+  const statHtml = [...counts.entries()].sort((a, b) => b[1] - a[1])
+    .map(([s, c]) => `<li>${c > 1 ? `<b>${c}×</b> ` : ""}${esc(s)}</li>`).join("");
+  summaryEl.innerHTML =
+    (notables.length ? `<p><b>Notable / keystone:</b> ${esc(notables.join(", "))}</p>` : "") +
+    (statHtml ? `<ul>${statHtml}</ul>` : `<span class="hint">Belum ada node. Klik node di tree.</span>`);
+}
+
+function pick(mx, my) {
+  let best = null, bd = Infinity;
+  for (const n of nodes.values()) {
+    if (!visible(n)) continue;
+    const [x, y] = toScreen(n.x, n.y);
+    const r = Math.max(6, n.r * scale);
+    const d = Math.hypot(x - mx, y - my);
+    if (d < r && d < bd) { best = n; bd = d; }
+  }
+  return best;
+}
+
+// class selector
+const sel = document.getElementById("cls");
+sel.innerHTML = `<option value="-1">— Pilih class —</option>` +
+  D.classes.map((c, i) => `<option value="${i}">${c.name}</option>`).join("");
+sel.onchange = () => {
+  classIdx = +sel.value;
+  alloc.clear(); preview = [];
+  startNode = [...nodes.values()].find(n => n.classStartIndex && n.classStartIndex.includes(classIdx)) || null;
+  if (startNode) { alloc.add(startNode.id); centerOn(startNode, 0.12); }
+  updateSide(); draw();
+};
+
+document.getElementById("reset").onclick = () => {
+  alloc.clear(); preview = [];
+  if (startNode) alloc.add(startNode.id);
+  updateSide(); draw();
+};
+document.getElementById("fit").onclick = fit;
+document.getElementById("asc").onchange = e => { showAsc = e.target.checked; fit(); };
+
+document.getElementById("search").oninput = e => {
+  const q = e.target.value.trim().toLowerCase();
+  matches = new Set();
+  if (q.length >= 2) {
+    for (const n of nodes.values()) {
+      const hay = (n.name + " " + (n.stats || []).map(cleanStat).join(" ")).toLowerCase();
+      if (hay.includes(q)) matches.add(n.id);
+    }
+  }
+  document.getElementById("found").textContent = q.length >= 2 ? `${matches.size} cocok` : "";
+  draw();
+};
+
+// pan / zoom / click
+let drag = null, moved = false;
+cv.addEventListener("mousedown", e => { drag = { x: e.clientX, y: e.clientY, ox, oy }; moved = false; });
+window.addEventListener("mouseup", e => {
+  cv.classList.remove("dragging");
+  if (drag && !moved && e.target === cv) {
+    const n = pick(e.clientX, e.clientY);
+    if (n && startNode) {
+      if (alloc.has(n.id)) deallocate(n);
+      else for (const id of pathTo(n)) alloc.add(id);
+      preview = [];
+      updateSide();
+      draw();
+      onHover(e.clientX, e.clientY);
+    }
+  }
+  drag = null;
+});
+cv.addEventListener("mousemove", e => {
+  if (drag) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) { moved = true; cv.classList.add("dragging"); }
+    ox = drag.ox + dx; oy = drag.oy + dy;
+    showTip(null);
+    draw();
+    return;
+  }
+  onHover(e.clientX, e.clientY);
+});
+cv.addEventListener("mouseleave", () => { hover = null; preview = []; showTip(null); draw(); });
+
+function onHover(mx, my) {
+  const n = pick(mx, my);
+  if (n !== hover) {
+    hover = n;
+    preview = n ? pathTo(n) : [];
+    draw();
+  }
+  showTip(n, mx, my);
+}
+
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  scale = Math.min(1.2, Math.max(0.008, scale * Math.exp(-e.deltaY * 0.0015)));
+  ox = e.clientX - wx * scale;
+  oy = e.clientY - wy * scale;
+  draw();
+}, { passive: false });
+
+window.addEventListener("resize", resize);
+resize();
+fit();
+updateSide();
+</script>
+</body>
+</html>

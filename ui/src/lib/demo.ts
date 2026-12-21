@@ -1,6 +1,6 @@
 // Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
 // Only active outside Tauri, so the real app never shows it.
-import type { CopiedItem, CurrencyResult, HistoryView, Item, ItemQuery, LogStatus, PriceResult } from './backend'
+import type { CopiedItem, CurrencyResult, HistoryView, PassiveTimeline, Item, ItemQuery, LogStatus, PriceResult } from './backend'
 import demoItemData from './demo-item.json'
 
 export const isDemo = () =>
@@ -166,4 +166,22 @@ export function demoHistory(days: number): HistoryView {
       first_day: list[0].day,
     },
   }
+}
+
+/** Passive changes along DEMO_PLAN, one or two per level, with one respec. */
+export function demoTimelines(): PassiveTimeline[] {
+  const ids = [
+    'dexterity6', 'dexterity5', 'dexterity11', 'attack_speed25', 'dexterity10', 'dexterity19',
+    'dexterity20', 'dexterity21', 'dexterity22', 'strength43', 'dexterity23_', 'dexterity26',
+    'dexterity27', 'dexterity28', 'projectiles18', 'dexterity31', 'dexterity33', 'dexterity36',
+  ]
+  const events = ids.map((id, i) => ({
+    at: `2026-12-${String(10 + Math.floor(i / 6)).padStart(2, '0')} 2${i % 4}:${String(10 + i).padStart(2, '0')}:00`,
+    level: 2 + i,
+    node_id: id,
+    name: id.startsWith('dex') || id.startsWith('str') ? 'Attribute' : id === 'projectiles18' ? 'Projectile Damage' : 'Attack Damage',
+    allocated: true,
+  }))
+  events.splice(14, 0, { ...events[9], at: '2026-12-12 21:00:00', level: 15, allocated: false })
+  return [{ character: 'Demo_Exile', class: 'Duelist', events }]
 }

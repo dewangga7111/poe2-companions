@@ -342,3 +342,70 @@ export type HistoryView = {
 
 /** The last `days` days up to today, empty days included. */
 export const history = (days: number) => invoke<HistoryView>('history', { days })
+
+// ---- passive timeline (history.rs) ----
+
+export type PassiveEvent = {
+  at: string
+  level: number | null
+  node_id: string
+  name: string
+  allocated: boolean
+}
+
+export type PassiveTimeline = {
+  /** Empty when the log had not named the character yet. */
+  character: string
+  class: string
+  events: PassiveEvent[]
+}
+
+export const passiveTimelines = () => invoke<PassiveTimeline[]>('passive_timelines')
+
+// ---- PoE account through OAuth (account.rs) ----
+
+export type AccountSettings = { client_id: string; redirect_port: number; contact: string }
+export type AccountStatus = {
+  configured: boolean
+  username: string | null
+  expires_at: number | null
+  redirect_uri: string
+}
+
+/** Item as the official API returns it; only the fields the app shows. */
+export type ApiItem = {
+  name: string
+  typeLine: string
+  baseType: string
+  rarity?: string
+  ilvl: number
+  inventoryId?: string
+  implicitMods?: string[] | { description: string }[]
+  explicitMods?: string[] | { description: string }[]
+  enchantMods?: string[]
+  runeMods?: string[]
+  socketedItems?: ApiItem[]
+}
+
+export type ApiCharacter = {
+  id: string
+  name: string
+  realm: string
+  class: string
+  league?: string
+  level: number
+  experience: number
+  current?: boolean
+  equipment?: ApiItem[]
+  skills?: ApiItem[]
+  jewels?: ApiItem[]
+  passives?: { hashes: number[]; specialisations?: Record<string, number[]>; quest_stats?: string[] }
+}
+
+export const accountSettings = () => invoke<AccountSettings>('account_settings')
+export const setAccountSettings = (account: AccountSettings) => invoke<void>('set_account_settings', { account })
+export const accountStatus = () => invoke<AccountStatus>('account_status')
+export const accountLogin = () => invoke<string>('account_login')
+export const accountLogout = () => invoke<void>('account_logout')
+export const accountCharacters = () => invoke<ApiCharacter[]>('account_characters')
+export const accountCharacter = (name: string) => invoke<ApiCharacter>('account_character', { name })

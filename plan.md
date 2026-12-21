@@ -234,11 +234,20 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [ ] Split per act vs personal best (datanya sudah ada di tabel `level_ups` / riwayat).
 
 ### Fase 5 — Akun, build & tracking skill
-- [ ] OAuth (PKCE) ke API resmi, ambil karakter realm `poe2`.
-- [ ] Tampilkan gear dan tree karakter, export ke PoB2.
-- [ ] Snapshot tree + skill gem per level (otomatis dari event `LevelUp` di log).
-- [ ] Timeline / replay tree per level, dan riwayat respec.
-- [ ] Bandingkan tree aktual dengan rencana PoB2, plus saran node berikutnya.
+- [x] OAuth (authorization code + PKCE S256, public client) ke API resmi, karakter realm `poe2`
+      (`GET /character/poe2`, `/character/poe2/<nama>`, scope `account:profile account:characters`).
+      Catatan: GGG sedang tidak menerima pendaftaran aplikasi baru, jadi client id diisi sendiri
+      di halaman Karakter; tanpa client id fitur ini mati. Token di `account.json` (app data),
+      refresh otomatis. Belum dites live karena belum ada client id.
+- [x] Tampilkan gear, skill, dan tree karakter dari akun; tree bisa dibuka di Skill Tree.
+- [x] Export ke PoB2 dari Skill Tree: rencana, passive dari log, atau set yang sedang ditandai
+      (hanya passive tree; ascendancy, gear, dan gem belum).
+- [x] Snapshot tree per level: setiap alokasi/lepas passive disimpan di SQLite
+      (`passive_events`) dengan karakter dan level saat itu, lalu di-replay per level.
+- [ ] Snapshot skill gem per level: log tidak mencatat gem; perlu snapshot karakter via OAuth.
+- [x] Timeline per level (slider, node diambil/dilepas, buka di Skill Tree) dan riwayat respec.
+- [x] Bandingkan tree aktual dengan rencana, plus node berikutnya yang bisa diambil
+      (sudah dari Fase 2, sekarang juga untuk snapshot level dan karakter akun).
 
 ### Fase 6 — Crafting (opsional)
 - [ ] Data mod pool, viewer, dan kalkulator peluang.

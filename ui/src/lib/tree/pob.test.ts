@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { decodePobCode, encodePobCode, isLink, parsePobXml } from './pob'
+import { decodePobCode, encodePobCode, isLink, parsePobXml, buildPobXml, exportPobCode } from './pob'
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <PathOfBuilding2>
@@ -57,5 +57,34 @@ describe('PoB2 code', () => {
   it('detects share links', () => {
     expect(isLink(' https://pobb.in/abc ')).toBe(true)
     expect(isLink('eNrtfQl...')).toBe(false)
+  })
+})
+
+describe('export', () => {
+  const build = {
+    title: 'Dari log <Hero & co>',
+    className: 'Warrior',
+    classId: 1,
+    level: 31,
+    treeVersion: '1.0.0',
+    nodes: ['100', '200', '300'],
+  }
+
+  it('writes a build PoB2 reads back', async () => {
+    const parsed = parsePobXml(await decodePobCode(await exportPobCode(build)))
+    expect(parsed.className).toBe('Warrior')
+    expect(parsed.level).toBe(31)
+    expect(parsed.specs).toHaveLength(1)
+    expect(parsed.specs[0]).toMatchObject({
+      title: build.title,
+      nodes: build.nodes,
+      classId: 1,
+      ascendClassId: 0,
+      treeVersion: '1_0',
+    })
+  })
+
+  it('escapes attribute text', () => {
+    expect(buildPobXml(build)).toContain('title="Dari log &lt;Hero &amp; co&gt;"')
   })
 })

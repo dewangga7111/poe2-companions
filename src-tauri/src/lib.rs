@@ -1,3 +1,4 @@
+mod account;
 mod history;
 mod hotkey;
 mod item_watch;
@@ -44,6 +45,7 @@ fn app_info() -> AppInfo {
 pub fn run() {
     tauri::Builder::default()
         .plugin(hotkey::plugin())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let path = app.path().app_config_dir()?.join("settings.json");
             let settings = settings::load(&path);
@@ -90,6 +92,14 @@ pub fn run() {
             trade::currency_price,
             trade::is_exchange_item,
             history::history,
+            history::passive_timelines,
+            account::account_settings,
+            account::set_account_settings,
+            account::account_status,
+            account::account_login,
+            account::account_logout,
+            account::account_characters,
+            account::account_character,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

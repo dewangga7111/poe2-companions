@@ -7,7 +7,9 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{notify::NotifySettings, placement::Rect, trade::TradeSettings};
+use crate::{
+    account::AccountSettings, notify::NotifySettings, placement::Rect, trade::TradeSettings,
+};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -16,6 +18,7 @@ pub struct Settings {
     pub log: LogSettings,
     pub notify: NotifySettings,
     pub trade: TradeSettings,
+    pub account: AccountSettings,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -118,6 +121,11 @@ mod tests {
             },
             trade: crate::trade::TradeSettings {
                 league: Some("Standard".into()),
+            },
+            account: crate::account::AccountSettings {
+                client_id: "myapp".into(),
+                redirect_port: 8123,
+                contact: "someone@example.com".into(),
             },
         };
         save(&path, &settings).unwrap();

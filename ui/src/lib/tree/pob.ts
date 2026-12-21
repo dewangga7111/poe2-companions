@@ -127,3 +127,35 @@ export function parsePobXml(xml: string): PobBuild {
 
 /** A pasted value is a share link rather than a code. */
 export const isLink = (text: string) => /^https?:\/\//i.test(text.trim())
+
+export type PobExport = {
+  title: string
+  className: string
+  /** Index of the class in the tree export; PoB2 uses the same 0-based order. */
+  classId: number
+  level: number | null
+  /** Tree version as in the export, such as `1.0.0`; PoB writes `1_0`. */
+  treeVersion: string
+  /** Node hashes, the class start included. */
+  nodes: string[]
+}
+
+const attr = (v: string) =>
+  v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** A minimal build with one tree spec, enough for PoB2 to import the tree. */
+export function buildPobXml(b: PobExport): string {
+  const version = b.treeVersion.split('.').slice(0, 2).join('_')
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<PathOfBuilding2>',
+    `\t<Build level="${b.level ?? 1}" className="${attr(b.className)}" ascendClassName="None" mainSocketGroup="1"/>`,
+    '\t<Tree activeSpec="1">',
+    `\t\t<Spec title="${attr(b.title)}" treeVersion="${version}" classId="${b.classId}" ascendClassId="0" nodes="${b.nodes.join(',')}"/>`,
+    '\t</Tree>',
+    '</PathOfBuilding2>',
+    '',
+  ].join('\n')
+}
+
+export const exportPobCode = (b: PobExport) => encodePobCode(buildPobXml(b))

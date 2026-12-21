@@ -4,6 +4,8 @@
   import { log } from '../logStore.svelte'
   import { TREE_VERSION, TreeModel, type TreeNode } from './model'
   import PobImport, { type ImportResult } from './PobImport.svelte'
+  import { treeCompare } from './compare.svelte'
+  import { exportPobCode } from './pob'
   import { draw, fitView, pick, toTree, type View } from './render'
 
   const STORAGE_KEY = 'poe2c.tree.plan'
@@ -27,20 +29,59 @@
   const matches = $derived(model ? model.search(query) : new Set<string>())
   const planned = $derived(new Set([...allocated].filter((k) => k !== start?.key)))
 
-  // ---- tracking: passives the game log says were taken ----
+  // ---- tracking: passives the game log says were taken, or a set sent from another page ----
+  const source = $derived(treeCompare.source)
   const fromLog = $derived.by(() => {
     const keys = new Set<string>()
     if (!model) return keys
-    for (const p of log.status?.session.passives ?? []) {
-      const n = model.byId.get(p.id)
+    if (source?.keys) {
+      for (const k of source.keys) if (model.nodes.has(k)) keys.add(k)
+      return keys
+    }
+    const ids = source?.ids ?? (log.status?.session.passives ?? []).map((p) => p.id)
+    for (const id of ids) {
+      const n = model.byId.get(id)
       if (n) keys.add(n.key)
     }
     return keys
   })
   const logClass = $derived.by(() => {
-    const c = log.status?.session.character
-    return c && model ? (model.classIndexByName(c.class) ?? null) : null
+    const name = source ? source.className : log.status?.session.character?.class
+    return name && model ? (model.classIndexByName(name) ?? null) : null
   })
+
+  // ---- export to Path of Building 2 ----
+  let exported = $state<{ what: string; code: string } | null>(null)
+  let copied = $state(false)
+
+  async function exportTree(what: 'plan' | 'taken') {
+    if (!model) return
+    const cls = what === 'plan' ? classIndex : (logClass ?? classIndex)
+    const startKey = cls >= 0 ? model.startFor(cls)?.key : undefined
+    if (cls < 0 || !startKey) {
+      exported = { what, code: '' }
+      return
+    }
+    const keys = what === 'plan' ? [...allocated] : [...fromLog]
+    const nodes = [...new Set([startKey, ...keys])]
+    const level = what === 'taken' ? (log.status?.session.character?.level ?? null) : null
+    const code = await exportPobCode({
+      title: what === 'plan' ? 'Rencana PoE2 Companion' : (source?.label ?? 'Dari log'),
+      className: model.classes[cls].name,
+      classId: cls,
+      level: source ? null : level,
+      treeVersion: TREE_VERSION,
+      nodes,
+    })
+    exported = { what, code }
+    copied = false
+  }
+
+  async function copyExport() {
+    if (!exported?.code) return
+    await navigator.clipboard.writeText(exported.code)
+    copied = true
+  }
   const progress = $derived.by(() => {
     if (!model) return null
     const done = [...planned].filter((k) => fromLog.has(k))
@@ -308,9 +349,33 @@
         <h3>Import dari Path of Building</h3>
         <PobImport onimport={importNodes} />
       </section>
+      <section>
+        <h3>Export ke Path of Building 2</h3>
+        <div class="buttons">
+          <button onclick={() => exportTree('plan')} disabled={!start}>Rencana</button>
+          <button onclick={() => exportTree('taken')} disabled={fromLog.size === 0}>
+            {source ? 'Yang ditandai' : 'Dari log'}
+          </button>
+        </div>
+        {#if exported}
+          {#if exported.code}
+            <textarea readonly rows="3" value={exported.code}></textarea>
+            <button class="link" onclick={copyExport}>{copied ? 'Tersalin' : 'Salin code'}</button>
+            <p class="muted small">Hanya passive tree (tanpa ascendancy, gear, gem). Import di PoB2 lewat Import/Export Build.</p>
+          {:else}
+            <p class="muted small">Pilih class dulu.</p>
+          {/if}
+        {/if}
+      </section>
 
       <section>
-        <h3>Progress karakter (log)</h3>
+        <h3>{source ? 'Progress karakter' : 'Progress karakter (log)'}</h3>
+        {#if source}
+          <p class="source">
+            Menampilkan <b>{source.label}</b>.
+            <button class="link" onclick={() => (treeCompare.source = null)}>Kembali ke log</button>
+          </p>
+        {/if}
         {#if fromLog.size === 0}
           <p class="muted">Belum ada passive tercatat di log.</p>
         {:else if progress}
@@ -355,6 +420,30 @@
 {/if}
 
 <style>
+  .buttons {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: 11px ui-monospace, Consolas, monospace;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    word-break: break-all;
+  }
+
+  .source {
+    padding: 6px 8px;
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
   .layout {
     display: grid;
     grid-template-columns: 1fr 280px;

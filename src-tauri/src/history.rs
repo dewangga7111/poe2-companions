@@ -39,6 +39,17 @@ CREATE TABLE IF NOT EXISTS deaths (
     character_level INTEGER,
     PRIMARY KEY (at)
 );
+-- passive allocations in log order; rowid keeps the order within one second
+CREATE TABLE IF NOT EXISTS passive_events (
+    at TEXT NOT NULL,
+    character TEXT NOT NULL,
+    class TEXT NOT NULL,
+    level INTEGER,
+    node_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    allocated INTEGER NOT NULL,
+    PRIMARY KEY (at, node_id, allocated)
+);
 -- minutes (YYYY-MM-DD HH:MM) in which the log wrote anything
 CREATE TABLE IF NOT EXISTS activity (
     minute TEXT PRIMARY KEY
@@ -69,6 +80,50 @@ pub struct Totals {
     pub first_day: Option<String>,
 }
 
+/// One passive change, with the character as the session knew it at that line.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PassiveRow {
+    pub at: String,
+    /// Empty when the log had not named the character yet.
+    #[serde(skip)]
+    pub character: String,
+    #[serde(skip)]
+    pub class: String,
+    pub level: Option<u32>,
+    pub node_id: String,
+    pub name: String,
+    pub allocated: bool,
+}
+
+impl PassiveRow {
+    /// Call after `session` applied `line`.
+    pub fn from_line(line: &LogLine, session: &Session) -> Option<Self> {
+        let (id, name, allocated) = match &line.event {
+            Some(LogEvent::PassiveAllocated { id, name }) => (id, name, true),
+            Some(LogEvent::PassiveUnallocated { id, name }) => (id, name, false),
+            _ => return None,
+        };
+        let c = session.character.as_ref();
+        Some(Self {
+            at: ts(line.timestamp),
+            character: c.map(|c| c.name.clone()).unwrap_or_default(),
+            class: c.map(|c| c.class.clone()).unwrap_or_default(),
+            level: c.map(|c| c.level),
+            node_id: id.clone(),
+            name: name.clone(),
+            allocated,
+        })
+    }
+}
+
+/// Passive changes of one character, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PassiveTimeline {
+    pub character: String,
+    pub class: String,
+    pub events: Vec<PassiveRow>,
+}
+
 fn ts(t: chrono::NaiveDateTime) -> String {
     t.format("%Y-%m-%d %H:%M:%S").to_string()
 }
@@ -94,7 +149,12 @@ impl History {
     }
 
     /// Record what a batch of lines added. Call after `session` has applied them.
-    pub fn record(&self, lines: &[LogLine], session: &Session) -> rusqlite::Result<()> {
+    pub fn record(
+        &self,
+        lines: &[LogLine],
+        session: &Session,
+        passives: &[PassiveRow],
+    ) -> rusqlite::Result<()> {
         let mut conn = self.conn.lock().unwrap();
         let tx = conn.transaction()?;
         {
@@ -128,6 +188,23 @@ impl History {
             )?;
             for d in &session.death_log {
                 add_death.execute(params![ts(d.at), d.area, d.area_level, d.character_level])?;
+            }
+
+            let mut add_passive = tx.prepare_cached(
+                "INSERT OR IGNORE INTO passive_events
+                 (at, character, class, level, node_id, name, allocated)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            )?;
+            for p in passives {
+                add_passive.execute(params![
+                    p.at,
+                    p.character,
+                    p.class,
+                    p.level,
+                    p.node_id,
+                    p.name,
+                    p.allocated
+                ])?;
             }
 
             let character = session.character.as_ref().map(|c| c.name.clone());
@@ -189,6 +266,50 @@ impl History {
         Ok(out)
     }
 
+    /// Every character's passive changes, the most recently active character first.
+    pub fn passive_timelines(&self) -> rusqlite::Result<Vec<PassiveTimeline>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT at, character, class, level, node_id, name, allocated
+             FROM passive_events ORDER BY at, rowid",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(PassiveRow {
+                at: r.get(0)?,
+                character: r.get(1)?,
+                class: r.get(2)?,
+                level: r.get(3)?,
+                node_id: r.get(4)?,
+                name: r.get(5)?,
+                allocated: r.get(6)?,
+            })
+        })?;
+        let mut out: Vec<PassiveTimeline> = Vec::new();
+        for row in rows {
+            let row = row?;
+            match out.iter_mut().find(|t| t.character == row.character) {
+                Some(t) => {
+                    if !row.class.is_empty() {
+                        t.class.clone_from(&row.class);
+                    }
+                    t.events.push(row);
+                }
+                None => out.push(PassiveTimeline {
+                    character: row.character.clone(),
+                    class: row.class.clone(),
+                    events: vec![row],
+                }),
+            }
+        }
+        out.sort_by(|a, b| {
+            b.events
+                .last()
+                .map(|e| &e.at)
+                .cmp(&a.events.last().map(|e| &e.at))
+        });
+        Ok(out)
+    }
+
     pub fn totals(&self) -> rusqlite::Result<Totals> {
         let conn = self.conn.lock().unwrap();
         let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0));
@@ -230,6 +351,15 @@ pub fn history(state: State<HistoryState>, days: u32) -> Result<HistoryView, Str
     })
 }
 
+#[tauri::command]
+pub fn passive_timelines(state: State<HistoryState>) -> Result<Vec<PassiveTimeline>, String> {
+    let h = state
+        .0
+        .as_ref()
+        .ok_or("Database riwayat tidak bisa dibuka.")?;
+    h.passive_timelines().map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -259,8 +389,8 @@ mod tests {
         for l in &ls {
             session.apply(l);
         }
-        h.record(&ls, &session).unwrap();
-        h.record(&ls, &session).unwrap();
+        h.record(&ls, &session, &[]).unwrap();
+        h.record(&ls, &session, &[]).unwrap();
 
         let t = h.totals().unwrap();
         assert_eq!(t.maps, 1, "only the finished map");
@@ -280,7 +410,7 @@ mod tests {
         for l in &ls {
             session.apply(l);
         }
-        h.record(&ls, &session).unwrap();
+        h.record(&ls, &session, &[]).unwrap();
         let d = |s: &str| NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap();
         let days = h.days(d("2026-12-13"), d("2026-12-15")).unwrap();
         assert_eq!(days.len(), 3);
@@ -289,5 +419,47 @@ mod tests {
         assert_eq!(days[1].deaths, 1);
         assert_eq!(days[1].level_ups, 1);
         assert_eq!(days[2].level_ups, 1);
+    }
+
+    #[test]
+    fn passive_events_keep_order_and_character() {
+        let h = History::in_memory().unwrap();
+        let ls = lines(&[
+            "2026/12/14 10:00:00 1 a [INFO Client 1] Successfully allocated passive skill id: early, name: Early",
+            "2026/12/14 10:00:01 1 a [INFO Client 1] : Hero (Mercenary) is now level 5",
+            "2026/12/14 10:00:02 1 a [INFO Client 1] Successfully allocated passive skill id: b, name: B",
+            "2026/12/14 10:00:02 1 a [INFO Client 1] Successfully allocated passive skill id: a, name: A",
+            "2026/12/14 10:00:02 1 a [INFO Client 1] Successfully allocated passive skill id: a, name: A",
+            "2026/12/14 10:00:03 1 a [INFO Client 1] : Hero (Mercenary) is now level 6",
+            "2026/12/14 10:00:04 1 a [INFO Client 1] Successfully unallocated passive skill id: b, name: B",
+        ]);
+        let mut session = Session::default();
+        let mut rows = Vec::new();
+        for l in &ls {
+            session.apply(l);
+            rows.extend(PassiveRow::from_line(l, &session));
+        }
+        h.record(&ls, &session, &rows).unwrap();
+        h.record(&ls, &session, &rows).unwrap();
+
+        let t = h.passive_timelines().unwrap();
+        assert_eq!(t.len(), 2);
+        let hero = &t[0];
+        assert_eq!(hero.character, "Hero");
+        assert_eq!(hero.class, "Mercenary");
+        let got: Vec<_> = hero
+            .events
+            .iter()
+            .map(|e| (e.node_id.as_str(), e.level, e.allocated))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("b", Some(5), true),
+                ("a", Some(5), true),
+                ("b", Some(6), false)
+            ]
+        );
+        assert_eq!(t[1].character, "", "a passive before the log named anyone");
     }
 }

@@ -13,6 +13,8 @@
   import HistoryPanel from './lib/HistoryPanel.svelte'
   import Mapping from './lib/Mapping.svelte'
   import PriceCheck from './lib/PriceCheck.svelte'
+  import Character from './lib/Character.svelte'
+  import { nav } from './lib/nav.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
 
@@ -23,24 +25,22 @@
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Planner passive tree, ditandai dengan passive yang tercatat di log.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Item yang di-copy di game (Ctrl+C): mod, tier, DPS.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Run map dari Client.txt: waktu di dalam map, portal, death.' },
-    { id: 'character', label: 'Karakter', phase: 5, blurb: 'OAuth, gear, dan tracking skill per level.' },
+    { id: 'character', label: 'Karakter', phase: 5, blurb: 'Timeline passive per level dari log, dan karakter dari akun PoE (OAuth).' },
     { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
   ]
 
-  // `?page=tree` opens a page directly (dev aid for previews in a plain browser)
-  let active = $state(new URLSearchParams(location.search).get('page') ?? 'dashboard')
   let info = $state<AppInfo | null>(null)
   let error = $state<string | null>(null)
 
-  const current = $derived(pages.find((p) => p.id === active)!)
+  const current = $derived(pages.find((p) => p.id === nav.page)!)
 
   onMount(async () => {
     startLogStore()
     // an item copied in game opens Price Check (the window is not brought forward)
-    startItemStore(() => (active = 'price'))
+    startItemStore(() => (nav.page = 'price'))
     try {
       info = await appInfo()
-      if (info.start_page && pages.some((p) => p.id === info!.start_page)) active = info.start_page
+      if (info.start_page && pages.some((p) => p.id === info!.start_page)) nav.page = info.start_page
     } catch (e) {
       error = String(e)
     }
@@ -51,7 +51,7 @@
   <nav>
     <div class="brand">PoE2 Companion</div>
     {#each pages as page (page.id)}
-      <button class={{ active: page.id === active }} onclick={() => (active = page.id)}>
+      <button class={{ active: page.id === nav.page }} onclick={() => (nav.page = page.id)}>
         {page.label}
       </button>
     {/each}
@@ -64,7 +64,7 @@
     <h1>{current.label}</h1>
     <p class="muted">{current.blurb}</p>
 
-    {#if active === 'dashboard'}
+    {#if nav.page === 'dashboard'}
       <HistoryPanel />
       <section class="card status">
         <h3>Status backend</h3>
@@ -82,17 +82,19 @@
           <p class="muted">Menghubungi backend...</p>
         {/if}
       </section>
-    {:else if active === 'leveling'}
+    {:else if nav.page === 'leveling'}
       <Leveling />
-    {:else if active === 'trade'}
+    {:else if nav.page === 'trade'}
       <Trade />
-    {:else if active === 'tree'}
+    {:else if nav.page === 'tree'}
       <SkillTree />
-    {:else if active === 'price'}
+    {:else if nav.page === 'price'}
       <PriceCheck />
-    {:else if active === 'mapping'}
+    {:else if nav.page === 'mapping'}
       <Mapping />
-    {:else if active === 'settings'}
+    {:else if nav.page === 'character'}
+      <Character />
+    {:else if nav.page === 'settings'}
       <div class="stack">
         <MonitorSettings />
         <HotkeySettings />

@@ -32,7 +32,7 @@ Cargo.toml        workspace Rust
 crates/poe-log/   baca & parse Client.txt (event, sesi, run map, whisper trade)
 crates/poe-item/  parse teks item hasil Ctrl+C / Ctrl+Alt+C
 crates/poe-trade/ trade site resmi: cocokkan stat, query, rate limit
-src-tauri/        app Tauri (window, tray, log watcher, notifikasi, settings, riwayat SQLite)
+src-tauri/        app Tauri (window, tray, log watcher, notifikasi, settings, riwayat SQLite, OAuth)
 ui/               frontend Svelte + TypeScript + Vite
 ui/public/tree/   data passive tree resmi GGG per versi
 scripts/          script bantu (download data tree)

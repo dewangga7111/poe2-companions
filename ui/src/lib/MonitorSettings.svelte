@@ -3,6 +3,7 @@
   import {
     listMonitors,
     moveToMonitor,
+    setCloseToTray,
     setStartMonitor,
     windowSettings,
     type Monitor,
@@ -29,6 +30,11 @@
     await moveToMonitor(name)
     // the window position changes asynchronously; give it a moment before re-reading
     setTimeout(refresh, 300)
+  }
+
+  async function toggleTray(event: Event) {
+    await setCloseToTray((event.target as HTMLInputElement).checked)
+    await refresh()
   }
 
   async function chooseStart(event: Event) {
@@ -61,6 +67,13 @@
           <option value={m.name}>{label(m.name)}{m.primary ? ' — utama' : ''}</option>
         {/each}
       </select>
+    </label>
+  {/if}
+
+  {#if settings}
+    <label class="row">
+      <input type="checkbox" checked={settings.close_to_tray} onchange={toggleTray} />
+      <span>Tombol close menyembunyikan app ke tray (keluar lewat menu tray)</span>
     </label>
   {/if}
 

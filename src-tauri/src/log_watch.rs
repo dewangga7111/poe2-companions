@@ -10,11 +10,11 @@ use std::{
     time::Duration,
 };
 
-use poe_log::{Session, Tailer, locate, parse_line};
+use poe_log::{Session, Tailer, Whisper, locate, parse_line};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::window::AppState;
+use crate::{notify, window::AppState};
 
 /// Read this much of the end of the log at start to restore character, area and feed.
 const BACKLOG_BYTES: u64 = 2 * 1024 * 1024;
@@ -99,34 +99,61 @@ pub fn start(app: &AppHandle) {
 fn watch(app: AppHandle, path: PathBuf, generation: u64) {
     let state = app.state::<LogState>();
     let mut tailer = Tailer::with_backlog(&path, BACKLOG_BYTES);
+    // The first poll is history; only later whispers trigger notifications.
+    let mut backlog = true;
 
     while state.generation.load(Ordering::SeqCst) == generation {
-        let changed = match tailer.poll() {
+        let mut new_whispers = Vec::new();
+        let (changed, afk, focused) = match tailer.poll() {
             Ok(lines) => {
                 let mut inner = state.inner.lock().unwrap();
-                let had_error = inner.error.take().is_some();
-                let mut changed = had_error;
+                let mut changed = inner.error.take().is_some();
+                let whispers_before = inner.session.whispers.len();
+                let newest_before = inner.session.whispers.back().cloned();
                 for line in lines.iter().filter_map(|l| parse_line(l)) {
-                    if line.event.is_some() {
-                        inner.session.apply(&line);
-                        changed = true;
-                    }
+                    changed |= line.event.is_some();
+                    inner.session.apply(&line);
                 }
-                changed
+                if !backlog {
+                    new_whispers = added_since(&inner.session, whispers_before, newest_before);
+                }
+                (changed, inner.session.afk, inner.session.game_focused)
             }
             Err(e) => {
                 let mut inner = state.inner.lock().unwrap();
                 let msg = e.to_string();
                 let changed = inner.error.as_deref() != Some(msg.as_str());
                 inner.error = Some(msg);
-                changed
+                (changed, inner.session.afk, inner.session.game_focused)
             }
         };
+        backlog = false;
         if changed {
             publish(&app);
         }
+        if !new_whispers.is_empty() {
+            notify::on_new_whispers(&app, &new_whispers, afk, focused);
+        }
         thread::sleep(POLL_EVERY);
     }
+}
+
+/// Whispers appended to the bounded list since a snapshot of its length and last item.
+fn added_since(
+    session: &Session,
+    len_before: usize,
+    newest_before: Option<Whisper>,
+) -> Vec<Whisper> {
+    let list = &session.whispers;
+    // The list may have dropped old entries; find where the previous newest sits now.
+    let start = match newest_before {
+        None => 0,
+        Some(prev) => match list.iter().rposition(|w| *w == prev) {
+            Some(i) => i + 1,
+            None => len_before.min(list.len()),
+        },
+    };
+    list.iter().skip(start).cloned().collect()
 }
 
 #[tauri::command]

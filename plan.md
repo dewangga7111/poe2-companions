@@ -164,10 +164,16 @@ Toolchain MSVC tidak memunculkan warning ini.
       `cargo run -p poe-log --example summarize` (hanya menampilkan jumlah per event).
 - [x] Halaman Leveling: karakter, area + area level, death per sesi, feed aktivitas,
       passive yang tercatat di log.
-- [ ] Act timer dan split per act.
-- [ ] Death log detail (lokasi, area level) dan statistiknya.
-- [ ] Panel whisper + notifikasi ke HP (Discord webhook / ntfy).
-- [ ] Tray icon dan hotkey.
+- [x] Waktu per act: hanya waktu di dalam game (berhenti di baris log terakhir saat game
+      ditutup), level karakter saat masuk act. Act dibaca dari area id `G<act>_...`.
+- [x] Death log: waktu, area, area level, level karakter.
+- [x] Halaman Trade: daftar whisper, permintaan trade (item, harga, stash tab, posisi), tombol
+      salin `/invite`, `/tradewith`, `/kick`, dan balas.
+- [x] Notifikasi whisper ke HP lewat Discord webhook / ntfy. Mode: selalu, saat game tidak
+      fokus atau AFK, atau hanya AFK. Whisper lama dari backlog tidak dikirim.
+- [x] Tray icon: tombol close menyembunyikan app ke tray (bisa dimatikan), menu Tampilkan/Keluar.
+- [ ] Hotkey global untuk tampil/sembunyi window.
+- [ ] Split per act dibandingkan personal best (perlu riwayat run di SQLite, Fase 4).
 
 Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - Zone: `Generating level N area "ID" with seed S` (DEBUG), lalu `[SCENE] Set Source [Nama]`.

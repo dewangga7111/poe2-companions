@@ -23,6 +23,8 @@ export type Monitor = {
 }
 
 export type WindowSettings = {
+  /** Close button hides the window to the tray instead of quitting. */
+  close_to_tray: boolean
   /** null = automatic (largest non-primary monitor) */
   start_monitor: string | null
   auto_monitor: string | null
@@ -33,6 +35,7 @@ export const listMonitors = () => invoke<Monitor[]>('list_monitors')
 export const moveToMonitor = (name: string) => invoke<void>('move_to_monitor', { name })
 export const windowSettings = () => invoke<WindowSettings>('window_settings')
 export const setStartMonitor = (name: string | null) => invoke<void>('set_start_monitor', { name })
+export const setCloseToTray = (enabled: boolean) => invoke<void>('set_close_to_tray', { enabled })
 
 // ---- Client.txt watcher (src-tauri/src/log_watch.rs, crates/poe-log) ----
 
@@ -57,13 +60,53 @@ export type LogEvent =
   | { type: 'afk'; on: boolean }
   | { type: 'game_focus'; focused: boolean }
 
+export type TradeRequest = {
+  item: string
+  price: string | null
+  league: string | null
+  stash: string | null
+  left: number | null
+  top: number | null
+  note: string | null
+}
+
+export type Whisper = {
+  at: string
+  incoming: boolean
+  player: string
+  guild: string | null
+  message: string
+  trade: TradeRequest | null
+}
+
 /** Timestamps are the game's local time, "YYYY-MM-DDTHH:MM:SS". */
 export type Session = {
   started_at: string | null
+  last_seen: string | null
   character: { name: string; class: string; level: number } | null
-  area: { name: string; level: number | null; id: string | null; entered_at: string } | null
+  area: {
+    name: string
+    level: number | null
+    id: string | null
+    act: number | null
+    entered_at: string
+  } | null
   deaths: number
+  death_log: {
+    at: string
+    area: string | null
+    area_level: number | null
+    character_level: number | null
+  }[]
+  acts: {
+    act: number
+    first_entered: string
+    character_level_at_entry: number | null
+    seconds: number
+  }[]
+  active_stay: { act: number; since: string } | null
   passives: { id: string; name: string; at: string }[]
+  whispers: Whisper[]
   afk: boolean
   game_focused: boolean | null
   recent: { at: string; event: LogEvent }[]
@@ -81,3 +124,19 @@ export const logStatus = () => invoke<LogStatus>('log_status')
 export const setLogPath = (path: string | null) => invoke<LogStatus>('set_log_path', { path })
 export const onLogStatus = (cb: (s: LogStatus) => void): Promise<UnlistenFn> =>
   listen<LogStatus>('log-status', (e) => cb(e.payload))
+
+// ---- Phone notifications (src-tauri/src/notify.rs) ----
+
+export type NotifyWhen = 'always' | 'away_or_unfocused' | 'afk_only'
+
+export type NotifySettings = {
+  enabled: boolean
+  when: NotifyWhen
+  discord_webhook: string | null
+  ntfy_url: string | null
+}
+
+export const notifySettings = () => invoke<NotifySettings>('notify_settings')
+export const setNotifySettings = (settings: NotifySettings) =>
+  invoke<void>('set_notify_settings', { settings })
+export const notifyTest = (settings: NotifySettings) => invoke<string>('notify_test', { settings })

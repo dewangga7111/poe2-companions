@@ -108,7 +108,20 @@ pub fn create_main(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let handle = window.clone();
     window.on_window_event(move |event| match event {
         WindowEvent::Moved(_) | WindowEvent::Resized(_) => remember_rect(&handle, false),
-        WindowEvent::CloseRequested { .. } => remember_rect(&handle, true),
+        WindowEvent::CloseRequested { api, .. } => {
+            remember_rect(&handle, true);
+            let to_tray = handle
+                .state::<AppState>()
+                .settings
+                .lock()
+                .unwrap()
+                .window
+                .close_to_tray;
+            if to_tray {
+                api.prevent_close();
+                let _ = handle.hide();
+            }
+        }
         _ => {}
     });
     Ok(window)
@@ -127,6 +140,13 @@ fn current_rect(window: &WebviewWindow) -> Option<Rect> {
         width: size.width,
         height: size.height,
     })
+}
+
+/// Save the window position now (used before quitting from the tray).
+pub fn save_position(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN) {
+        remember_rect(&window, true);
+    }
 }
 
 fn remember_rect(window: &WebviewWindow, force: bool) {
@@ -165,6 +185,7 @@ pub struct MonitorView {
 
 #[derive(Debug, Serialize)]
 pub struct WindowSettingsView {
+    pub close_to_tray: bool,
     pub start_monitor: Option<String>,
     /// Monitor used when `start_monitor` is not set.
     pub auto_monitor: Option<String>,
@@ -201,8 +222,10 @@ pub fn move_to_monitor(window: WebviewWindow, name: String) -> Result<(), String
 #[tauri::command]
 pub fn window_settings(app: AppHandle, state: State<AppState>) -> WindowSettingsView {
     let all = monitors(&app);
+    let s = state.settings.lock().unwrap();
     WindowSettingsView {
-        start_monitor: state.settings.lock().unwrap().window.start_monitor.clone(),
+        close_to_tray: s.window.close_to_tray,
+        start_monitor: s.window.start_monitor.clone(),
         auto_monitor: placement::default_monitor(&all).map(|m| m.name.clone()),
     }
 }
@@ -213,6 +236,16 @@ pub fn set_start_monitor(state: State<AppState>, name: Option<String>) {
     let snapshot = {
         let mut s = state.settings.lock().unwrap();
         s.window.start_monitor = name;
+        s.clone()
+    };
+    state.save(&snapshot);
+}
+
+#[tauri::command]
+pub fn set_close_to_tray(state: State<AppState>, enabled: bool) {
+    let snapshot = {
+        let mut s = state.settings.lock().unwrap();
+        s.window.close_to_tray = enabled;
         s.clone()
     };
     state.save(&snapshot);

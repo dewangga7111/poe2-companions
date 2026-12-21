@@ -7,13 +7,14 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::placement::Rect;
+use crate::{notify::NotifySettings, placement::Rect};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub window: WindowSettings,
     pub log: LogSettings,
+    pub notify: NotifySettings,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -23,13 +24,25 @@ pub struct LogSettings {
     pub client_txt: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WindowSettings {
     /// Monitor name to open on. `None` = automatic (largest non-primary monitor).
     pub start_monitor: Option<String>,
     /// Last outer position and inner size, physical pixels.
     pub last_rect: Option<Rect>,
+    /// The close button hides the window to the tray instead of quitting.
+    pub close_to_tray: bool,
+}
+
+impl Default for WindowSettings {
+    fn default() -> Self {
+        Self {
+            start_monitor: None,
+            last_rect: None,
+            close_to_tray: true,
+        }
+    }
 }
 
 /// Missing or broken file gives default settings: never block startup on config.
@@ -85,11 +98,18 @@ mod tests {
                     width: 1200,
                     height: 800,
                 }),
+                close_to_tray: false,
             },
             log: LogSettings {
                 client_txt: Some(
                     r"F:\SteamLibrary\steamapps\common\Path of Exile 2\logs\Client.txt".into(),
                 ),
+            },
+            notify: NotifySettings {
+                enabled: true,
+                when: crate::notify::NotifyWhen::AfkOnly,
+                discord_webhook: None,
+                ntfy_url: Some("https://ntfy.sh/example".into()),
             },
         };
         save(&path, &settings).unwrap();
@@ -104,5 +124,6 @@ mod tests {
         let s = load(&path);
         assert_eq!(s.window.start_monitor.as_deref(), Some("X"));
         assert_eq!(s.window.last_rect, None);
+        assert!(s.window.close_to_tray, "missing field takes the default");
     }
 }

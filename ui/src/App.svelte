@@ -4,14 +4,16 @@
   import MonitorSettings from './lib/MonitorSettings.svelte'
   import LogSettings from './lib/LogSettings.svelte'
   import Leveling from './lib/Leveling.svelte'
+  import Trade from './lib/Trade.svelte'
+  import NotifySettings from './lib/NotifySettings.svelte'
   import { startLogStore } from './lib/logStore.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
 
   const pages: Page[] = [
     { id: 'dashboard', label: 'Dashboard', phase: 0, blurb: 'Ringkasan sesi dan status app.' },
-    { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, death, dan passive dari Client.txt.' },
-    { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper masuk dan notifikasi ke HP.' },
+    { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, waktu per act, death, dan passive dari Client.txt.' },
+    { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper dan permintaan trade dari Client.txt.' },
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Passive tree viewer dan planner.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Price check item dari clipboard.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Map tracker dan profit per jam.' },
@@ -72,10 +74,13 @@
       </section>
     {:else if active === 'leveling'}
       <Leveling />
+    {:else if active === 'trade'}
+      <Trade />
     {:else if active === 'settings'}
       <div class="stack">
         <MonitorSettings />
         <LogSettings />
+        <NotifySettings />
       </div>
     {:else}
       <section class="card">

@@ -1,6 +1,8 @@
 mod log_watch;
+mod notify;
 mod placement;
 mod settings;
+mod tray;
 mod window;
 
 use serde::Serialize;
@@ -42,6 +44,7 @@ pub fn run() {
             app.manage(window::AppState::new(settings, path));
             app.manage(log_watch::LogState::default());
             window::create_main(app.handle())?;
+            tray::create(app.handle())?;
             log_watch::start(app.handle());
             Ok(())
         })
@@ -51,8 +54,12 @@ pub fn run() {
             window::move_to_monitor,
             window::window_settings,
             window::set_start_monitor,
+            window::set_close_to_tray,
             log_watch::log_status,
             log_watch::set_log_path,
+            notify::notify_settings,
+            notify::set_notify_settings,
+            notify::notify_test,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

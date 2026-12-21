@@ -24,6 +24,25 @@
     }
     return [...byId.values()].sort((a, b) => b.at.localeCompare(a.at))
   })
+  /** Log silent this long = game closed: stop the live act clock at the last line. */
+  const LIVE_MS = 10 * 60 * 1000
+
+  const acts = $derived.by(() => {
+    if (!session) return []
+    const lastSeen = session.last_seen ? parseGameTime(session.last_seen).getTime() : now
+    const live = now - lastSeen < LIVE_MS
+    return session.acts.map((a) => {
+      let ms = a.seconds * 1000
+      const stay = session.active_stay
+      if (stay && stay.act === a.act) {
+        ms += (live ? now : lastSeen) - parseGameTime(stay.since).getTime()
+      }
+      return { ...a, ms, current: stay?.act === a.act }
+    })
+  })
+  const totalActMs = $derived(acts.reduce((sum, a) => sum + a.ms, 0))
+  const deaths = $derived(session ? [...session.death_log].reverse() : [])
+
   const areaAge = $derived(
     session?.area ? now - parseGameTime(session.area.entered_at).getTime() : 0,
   )
@@ -87,6 +106,55 @@
 
   <div class="columns">
     <section class="card">
+      <h3>Waktu per act</h3>
+      {#if acts.length === 0}
+        <p class="muted">Belum ada area campaign di log.</p>
+      {:else}
+        <table>
+          <thead>
+            <tr><th>Act</th><th>Waktu</th><th>Level masuk</th><th>Mulai</th></tr>
+          </thead>
+          <tbody>
+            {#each acts as a (a.act)}
+              <tr class={{ current: a.current }}>
+                <td>Act {a.act}</td>
+                <td class="num">{duration(a.ms)}</td>
+                <td class="num">{a.character_level_at_entry ?? '-'}</td>
+                <td class="muted">{clock(a.first_entered)}</td>
+              </tr>
+            {/each}
+          </tbody>
+          <tfoot>
+            <tr><td>Total</td><td class="num">{duration(totalActMs)}</td><td></td><td></td></tr>
+          </tfoot>
+        </table>
+        <p class="muted small">Hanya waktu di dalam game. Hideout dan map tidak dihitung.</p>
+      {/if}
+    </section>
+
+    <section class="card">
+      <h3>Death log ({deaths.length})</h3>
+      {#if deaths.length === 0}
+        <p class="muted">Belum ada death di log.</p>
+      {:else}
+        <ul class="feed short">
+          {#each deaths as d, i (i)}
+            <li class="death">
+              <time>{clock(d.at)}</time>
+              <span>
+                {d.area ?? 'area tidak diketahui'}
+                {#if d.area_level}<span class="muted">(area lvl {d.area_level})</span>{/if}
+                {#if d.character_level}<span class="muted">· char lvl {d.character_level}</span>{/if}
+              </span>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  </div>
+
+  <div class="columns">
+    <section class="card">
       <h3>Aktivitas</h3>
       {#if feed.length === 0}
         <p class="muted">Belum ada aktivitas.</p>
@@ -138,6 +206,45 @@
 
   .card {
     max-width: none;
+  }
+
+  .columns + .columns {
+    margin-top: 12px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  th,
+  td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #221d17;
+  }
+
+  td.num {
+    font-family: var(--mono);
+  }
+
+  tr.current td:first-child {
+    color: var(--gold);
+  }
+
+  tfoot td {
+    font-weight: 600;
+    border-bottom: none;
+  }
+
+  .feed.short {
+    max-height: 220px;
   }
 
   .stat {

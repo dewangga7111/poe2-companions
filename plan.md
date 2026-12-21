@@ -207,8 +207,15 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       dan 32 contoh item dari test Exiled Exchange 2.
 - [x] Watcher clipboard berbasis event Windows (tanpa polling). Hanya teks item yang disimpan.
 - [x] Halaman Price Check: mod per jenis, tier berwarna, bar kualitas roll, DPS, tempel teks manual.
-- [ ] `poe-trade`: search + fetch dengan rate limiter.
-- [ ] Overlay hasil price check, tier mod, DPS.
+- [x] `poe-trade`: cocokkan stat item ke id trade (tanpa `+`, varian `(Local)` untuk senjata/armour,
+      reduced/less dinegasikan), query default (min 90% nilai item, implicit/rune/enchant mati),
+      search + fetch 10 termurah. Rate limiter mengikuti header `X-Rate-Limit-*`, termasuk request
+      dari browser di IP yang sama, dan `Retry-After`.
+- [x] Panel harga: pilih league (challenge league dulu), centang/ubah min filter, cari otomatis
+      saat item di-copy, salin whisper dan link trade site. Data stat/base trade di-cache 24 jam.
+- [ ] Currency lewat Currency Exchange API.
+- [ ] Pseudo stat (total resist, total life) dan filter item level / quality.
+- [ ] Overlay kecil di atas game untuk hasil price check (sekarang di window app).
 
 ### Fase 4 — Mapping & analitik
 - [ ] Map session tracker dan profit per jam.

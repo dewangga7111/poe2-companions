@@ -7,7 +7,7 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::{notify::NotifySettings, placement::Rect};
+use crate::{notify::NotifySettings, placement::Rect, trade::TradeSettings};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -15,6 +15,7 @@ pub struct Settings {
     pub window: WindowSettings,
     pub log: LogSettings,
     pub notify: NotifySettings,
+    pub trade: TradeSettings,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -114,6 +115,9 @@ mod tests {
                 when: crate::notify::NotifyWhen::AfkOnly,
                 discord_webhook: None,
                 ntfy_url: Some("https://ntfy.sh/example".into()),
+            },
+            trade: crate::trade::TradeSettings {
+                league: Some("Standard".into()),
             },
         };
         save(&path, &settings).unwrap();

@@ -226,3 +226,50 @@ export const itemStatus = () => invoke<ItemStatus>('item_status')
 export const parseItemText = (text: string) => invoke<Item>('parse_item_text', { text })
 export const onItemCopied = (cb: (c: CopiedItem) => void): Promise<UnlistenFn> =>
   listen<CopiedItem>('item-copied', (e) => cb(e.payload))
+
+// ---- trade site price check (crates/poe-trade, src-tauri/src/trade.rs) ----
+
+export type League = { id: string; text: string }
+
+export type StatFilter = {
+  /** Trade stat id; null when the line could not be matched (never sent). */
+  id: string | null
+  text: string
+  kind: ModKind
+  value: number | null
+  min: number | null
+  max: number | null
+  enabled: boolean
+}
+
+export type ItemQuery = {
+  base: string | null
+  name: string | null
+  filters: StatFilter[]
+  online_only: boolean
+  corrupted: boolean | null
+}
+
+export type Listing = {
+  id: string
+  price: { amount: number; currency: string } | null
+  indexed: string | null
+  account: string | null
+  online: boolean
+  whisper: string | null
+  name: string
+  base: string
+  item_level: number | null
+  corrupted: boolean
+  mods: string[]
+}
+
+export type PriceResult = { total: number; league: string; url: string; listings: Listing[] }
+
+export const tradeLeagues = () => invoke<League[]>('trade_leagues')
+export const tradeSettings = () => invoke<{ league: string | null }>('trade_settings')
+export const setTradeLeague = (league: string | null) => invoke<void>('set_trade_league', { league })
+/** Default search for an item text; filters can be changed before searching. */
+export const priceQuery = (text: string) => invoke<ItemQuery>('price_query', { text })
+export const priceSearch = (league: string, query: ItemQuery) =>
+  invoke<PriceResult>('price_search', { league, query })

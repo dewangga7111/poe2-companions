@@ -1,0 +1,128 @@
+{
+ "result": [
+  {
+   "id": "accessory",
+   "label": "Accessories",
+   "entries": [
+    {
+     "type": "Heavy Belt"
+    },
+    {
+     "type": "Prismatic Ring"
+    },
+    {
+     "type": "Prismatic Ring",
+     "text": "Gifts from Above Prismatic Ring",
+     "name": "Gifts from Above",
+     "flags": {
+      "unique": true
+     }
+    },
+    {
+     "type": "Heavy Belt",
+     "text": "Headhunter Heavy Belt",
+     "name": "Headhunter",
+     "flags": {
+      "unique": true
+     }
+    },
+    {
+     "type": "Prismatic Ring",
+     "text": "The Taming Prismatic Ring",
+     "name": "The Taming",
+     "flags": {
+      "unique": true
+     }
+    },
+    {
+     "type": "Heavy Belt",
+     "text": "Waistgate Heavy Belt",
+     "name": "Waistgate",
+     "flags": {
+      "unique": true
+     }
+    },
+    {
+     "type": "Heavy Belt",
+     "text": "Zerphi's Genesis Heavy Belt",
+     "name": "Zerphi's Genesis",
+     "flags": {
+      "unique": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "armour",
+   "label": "Armour",
+   "entries": [
+    {
+     "type": "Crystal Focus"
+    },
+    {
+     "type": "Crystal Focus",
+     "text": "The Eternal Spark Crystal Focus",
+     "name": "The Eternal Spark",
+     "flags": {
+      "unique": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "currency",
+   "label": "Currency",
+   "entries": [
+    {
+     "type": "Exalted Orb"
+    }
+   ]
+  },
+  {
+   "id": "map",
+   "label": "Maps",
+   "entries": [
+    {
+     "type": "Waystone (Tier 14)"
+    }
+   ]
+  },
+  {
+   "id": "weapon",
+   "label": "Weapons",
+   "entries": [
+    {
+     "type": "Rider Bow"
+    },
+    {
+     "type": "Gemini Crossbow"
+    },
+    {
+     "type": "Siege Crossbow"
+    },
+    {
+     "type": "Temple Maul"
+    },
+    {
+     "type": "Runeforged Temple Maul"
+    },
+    {
+     "type": "Temple Maul",
+     "text": "Shyaba Temple Maul",
+     "name": "Shyaba",
+     "flags": {
+      "unique": true
+     }
+    },
+    {
+     "type": "Runeforged Temple Maul",
+     "text": "Shyaba Runeforged Temple Maul",
+     "name": "Shyaba",
+     "flags": {
+      "unique": true
+     }
+    }
+   ]
+  }
+ ]
+}

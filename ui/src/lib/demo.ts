@@ -1,6 +1,6 @@
 // Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
 // Only active outside Tauri, so the real app never shows it.
-import type { CopiedItem, Item, LogStatus } from './backend'
+import type { CopiedItem, Item, ItemQuery, LogStatus, PriceResult } from './backend'
 import demoItemData from './demo-item.json'
 
 export const isDemo = () =>
@@ -56,4 +56,39 @@ export const demoItem = (): CopiedItem => ({
   at: Date.now() - 30_000,
   text: demoItemData.text,
   item: demoItemData.item as Item,
+})
+
+export const demoQuery = (): ItemQuery => ({
+  base: 'Gemini Crossbow',
+  name: null,
+  online_only: true,
+  corrupted: true,
+  filters: [
+    { id: 'enchant.x', text: '45% increased Elemental Damage with Attacks', kind: 'enchant', value: 45, min: 40, max: null, enabled: false },
+    { id: 'fractured.x', text: 'Adds 10 to 273 Lightning Damage', kind: 'prefix', value: 141.5, min: 127.3, max: null, enabled: true },
+    { id: 'explicit.y', text: 'Adds 24 to 51 Physical Damage', kind: 'prefix', value: 37.5, min: 33.7, max: null, enabled: true },
+    { id: null, text: 'Some line the trade site does not know', kind: 'suffix', value: 3, min: 2, max: null, enabled: false },
+    { id: 'explicit.z', text: '18% increased Attack Speed', kind: 'suffix', value: 18, min: 16, max: null, enabled: true },
+  ],
+})
+
+export const demoResult = (): PriceResult => ({
+  total: 37,
+  league: 'Demo League',
+  url: 'https://www.pathofexile.com/trade2/search/poe2/Demo/abc',
+  listings: [
+    [1, 'exalted', 3], [3, 'exalted', 20], [5, 'exalted', 90], [1, 'divine', 300], [2, 'divine', 2000],
+  ].map(([amount, currency, minutes], i) => ({
+    id: `demo${i}`,
+    price: { amount: amount as number, currency: currency as string },
+    indexed: new Date(Date.now() - (minutes as number) * 60_000).toISOString(),
+    account: `Seller${i}#0000`,
+    online: true,
+    whisper: `@Demo${i} Hi, I would like to buy your item`,
+    name: 'Demo Name',
+    base: 'Gemini Crossbow',
+    item_level: 80 + i,
+    corrupted: false,
+    mods: [],
+  })),
 })

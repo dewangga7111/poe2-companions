@@ -2406,6 +2406,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "poe-trade"
+version = "0.1.0"
+dependencies = [
+ "poe-item",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "poe2-companion"
 version = "0.1.0"
 dependencies = [
@@ -2413,6 +2423,7 @@ dependencies = [
  "clipboard-master",
  "poe-item",
  "poe-log",
+ "poe-trade",
  "serde",
  "serde_json",
  "tauri",

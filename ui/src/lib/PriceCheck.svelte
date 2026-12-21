@@ -1,6 +1,7 @@
 <script lang="ts">
   import { parseItemText, type CopiedItem, type Item, type ItemMod, type Stat } from './backend'
   import { items } from './itemStore.svelte'
+  import PricePanel from './PricePanel.svelte'
 
   let pasted = $state('')
   let pasteError = $state<string | null>(null)
@@ -178,10 +179,9 @@
   </section>
 
   <aside>
-    <section class="card">
-      <h3>Harga</h3>
-      <p class="muted">Pencarian ke trade site resmi menyusul di langkah berikutnya.</p>
-    </section>
+    {#if item && shown}
+      <PricePanel text={shown.text} {item} />
+    {/if}
 
     <section class="card">
       <h3>Tempel teks item</h3>
@@ -195,7 +195,7 @@
 <style>
   .grid {
     display: grid;
-    grid-template-columns: minmax(0, 760px) 300px;
+    grid-template-columns: minmax(0, 700px) 340px;
     gap: 12px;
     align-items: start;
   }

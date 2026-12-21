@@ -1,0 +1,470 @@
+{
+ "result": [
+  {
+   "id": "pseudo",
+   "label": "Pseudo",
+   "entries": [
+    {
+     "id": "pseudo.pseudo_total_cold_resistance",
+     "text": "+#% total to Cold Resistance",
+     "type": "pseudo"
+    },
+    {
+     "id": "pseudo.pseudo_increased_movement_speed",
+     "text": "#% increased Movement Speed",
+     "type": "pseudo"
+    }
+   ]
+  },
+  {
+   "id": "explicit",
+   "label": "Explicit",
+   "entries": [
+    {
+     "id": "explicit.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4080418644",
+     "text": "# to Strength",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_789117908",
+     "text": "#% increased Mana Regeneration Rate",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4015621042",
+     "text": "#% increased Energy Shield",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1368271171",
+     "text": "Gain # Mana per enemy killed",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1509134228",
+     "text": "#% increased Physical Damage",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_691932474",
+     "text": "# to Accuracy Rating (Local)",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_53045048",
+     "text": "# to Evasion Rating (Local)",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1263695895",
+     "text": "#% increased Light Radius",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1940865751",
+     "text": "Adds # to # Physical Damage",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2144192055",
+     "text": "# to Evasion Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3336890334",
+     "text": "Adds # to # Lightning Damage",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_210067635",
+     "text": "#% increased Attack Speed (Local)",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_681332047",
+     "text": "#% increased Attack Speed",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_387439868",
+     "text": "#% increased Elemental Damage with Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_669069897",
+     "text": "Leeches #% of Physical Damage as Mana",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1967051901",
+     "text": "Loads an additional bolt",
+     "type": "explicit"
+    }
+   ]
+  },
+  {
+   "id": "implicit",
+   "label": "Implicit",
+   "entries": [
+    {
+     "id": "implicit.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_789117908",
+     "text": "#% increased Mana Regeneration Rate",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_4080418644",
+     "text": "# to Strength",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_681332047",
+     "text": "#% increased Attack Speed",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_1967051901",
+     "text": "Loads an additional bolt",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_669069897",
+     "text": "Leeches #% of Physical Damage as Mana",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_1368271171",
+     "text": "Gain # Mana per enemy killed",
+     "type": "implicit"
+    }
+   ]
+  },
+  {
+   "id": "fractured",
+   "label": "Fractured",
+   "entries": [
+    {
+     "id": "fractured.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1509134228",
+     "text": "#% increased Physical Damage",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_691932474",
+     "text": "# to Accuracy Rating (Local)",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_3336890334",
+     "text": "Adds # to # Lightning Damage",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1940865751",
+     "text": "Adds # to # Physical Damage",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_4080418644",
+     "text": "# to Strength",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_4015621042",
+     "text": "#% increased Energy Shield",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1368271171",
+     "text": "Gain # Mana per enemy killed",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_210067635",
+     "text": "#% increased Attack Speed (Local)",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_53045048",
+     "text": "# to Evasion Rating (Local)",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_387439868",
+     "text": "#% increased Elemental Damage with Attacks",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1263695895",
+     "text": "#% increased Light Radius",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_2144192055",
+     "text": "# to Evasion Rating",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_669069897",
+     "text": "Leeches #% of Physical Damage as Mana",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_681332047",
+     "text": "#% increased Attack Speed",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_789117908",
+     "text": "#% increased Mana Regeneration Rate",
+     "type": "fractured"
+    },
+    {
+     "id": "fractured.stat_1967051901",
+     "text": "Loads an additional bolt",
+     "type": "fractured"
+    }
+   ]
+  },
+  {
+   "id": "enchant",
+   "label": "Enchant",
+   "entries": [
+    {
+     "id": "enchant.stat_4080418644",
+     "text": "# to Strength",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_789117908",
+     "text": "#% increased Mana Regeneration Rate",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_4015621042",
+     "text": "#% increased Energy Shield",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_3336890334",
+     "text": "Adds # to # Lightning Damage",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_210067635",
+     "text": "#% increased Attack Speed (Local)",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_1509134228",
+     "text": "#% increased Physical Damage",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_387439868",
+     "text": "#% increased Elemental Damage with Attacks",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_1368271171",
+     "text": "Gain # Mana per enemy killed",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_1967051901",
+     "text": "Loads an additional bolt",
+     "type": "enchant"
+    }
+   ]
+  },
+  {
+   "id": "rune",
+   "label": "Augment",
+   "entries": [
+    {
+     "id": "rune.stat_1509134228",
+     "text": "#% increased Physical Damage",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_3336890334",
+     "text": "Adds # to # Lightning Damage",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_789117908",
+     "text": "#% increased Mana Regeneration Rate",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_387439868",
+     "text": "#% increased Elemental Damage with Attacks",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_210067635",
+     "text": "#% increased Attack Speed (Local)",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_669069897",
+     "text": "Leeches #% of Physical Damage as Mana",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_4080418644",
+     "text": "# to Strength",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_681332047",
+     "text": "#% increased Attack Speed",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_1368271171",
+     "text": "Gain # Mana per enemy killed",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_691932474",
+     "text": "# to Accuracy Rating (Local)",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_53045048",
+     "text": "# to Evasion Rating (Local)",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "augment"
+    },
+    {
+     "id": "rune.stat_1940865751",
+     "text": "Adds # to # Physical Damage",
+     "type": "augment"
+    }
+   ]
+  }
+ ]
+}

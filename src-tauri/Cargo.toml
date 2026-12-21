@@ -21,6 +21,7 @@ tauri-plugin-global-shortcut = "2"
 clipboard-master = { version = "4.1.0", default-features = false }
 arboard = { version = "3.7.0", default-features = false }
 poe-item = { version = "0.1.0", path = "../crates/poe-item" }
+poe-trade = { version = "0.1.0", path = "../crates/poe-trade" }
 
 [lints]
 workspace = true

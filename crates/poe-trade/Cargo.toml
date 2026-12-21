@@ -1,0 +1,15 @@
+[package]
+name = "poe-trade"
+description = "Path of Exile 2 trade site API: stat matching, queries, rate limits"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+poe-item = { path = "../poe-item" }
+serde.workspace = true
+serde_json.workspace = true
+ureq = { version = "3", features = ["json"] }
+
+[lints]
+workspace = true

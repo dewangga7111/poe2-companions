@@ -5,6 +5,7 @@ mod notify;
 mod placement;
 mod pob_link;
 mod settings;
+mod trade;
 mod tray;
 mod window;
 
@@ -49,6 +50,7 @@ pub fn run() {
             app.manage(log_watch::LogState::default());
             app.manage(hotkey::HotkeyState::default());
             app.manage(item_watch::ItemState::default());
+            app.manage(trade::TradeState::new(app.path().app_cache_dir()?));
             window::create_main(app.handle())?;
             tray::create(app.handle())?;
             log_watch::start(app.handle());
@@ -73,6 +75,11 @@ pub fn run() {
             hotkey::set_hotkey,
             item_watch::item_status,
             item_watch::parse_item_text,
+            trade::trade_leagues,
+            trade::trade_settings,
+            trade::set_trade_league,
+            trade::price_query,
+            trade::price_search,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -31,6 +31,7 @@ cargo test --workspace      # butuh ui/dist: jalankan `npm run build` dulu
 Cargo.toml        workspace Rust
 crates/poe-log/   baca & parse Client.txt (event, sesi, whisper trade)
 crates/poe-item/  parse teks item hasil Ctrl+C / Ctrl+Alt+C
+crates/poe-trade/ trade site resmi: cocokkan stat, query, rate limit
 src-tauri/        app Tauri (window, tray, log watcher, notifikasi, settings)
 ui/               frontend Svelte + TypeScript + Vite
 ui/public/tree/   data passive tree resmi GGG per versi

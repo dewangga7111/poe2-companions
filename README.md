@@ -18,6 +18,7 @@ npm run tauri dev           # jalankan app (hot reload frontend)
 npm run tauri build         # build installer NSIS ke target/release/bundle/
 
 npm run check               # type check frontend
+npm test                    # unit test frontend (vitest)
 npm run dev                 # frontend saja di browser; buka /?demo&page=tree untuk data demo
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings

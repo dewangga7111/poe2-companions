@@ -140,3 +140,8 @@ export const notifySettings = () => invoke<NotifySettings>('notify_settings')
 export const setNotifySettings = (settings: NotifySettings) =>
   invoke<void>('set_notify_settings', { settings })
 export const notifyTest = (settings: NotifySettings) => invoke<string>('notify_test', { settings })
+
+// ---- Path of Building share links (src-tauri/src/pob_link.rs) ----
+
+/** Raw build code behind a pobb.in or pastebin.com link. */
+export const fetchPobLink = (link: string) => invoke<string>('fetch_pob_link', { link })

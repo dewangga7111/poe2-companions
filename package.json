@@ -8,6 +8,7 @@
     "dev": "npm -w ui run dev",
     "build": "npm -w ui run build",
     "check": "npm -w ui run check",
+    "test": "npm -w ui run test",
     "tauri": "tauri",
     "tree-data": "node prototype/make-tree-data.mjs",
     "tree-update": "node scripts/tree-update.mjs"

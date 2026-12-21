@@ -237,6 +237,57 @@ export class TreeModel {
     return keep
   }
 
+  /**
+   * Turn an imported node list (e.g. from a PoB code) into a plan: the class start
+   * plus every known node. The class comes from `className` when given, else from
+   * the start node the list touches.
+   */
+  planFromNodes(
+    keys: Iterable<string>,
+    className?: string | null,
+  ): { classIndex: number; start: TreeNode; allocated: Set<string>; unknown: number } | null {
+    const known = new Set<string>()
+    let unknown = 0
+    for (const k of keys) {
+      if (this.nodes.has(k)) known.add(k)
+      else unknown++
+    }
+    let classIndex = className ? this.classIndexByName(className) : undefined
+    let start = classIndex !== undefined ? this.startFor(classIndex) : undefined
+    if (!start) {
+      // A plan can pass next to other class starts, so pick the start that reaches
+      // the most imported nodes, not just any start touching one.
+      let best = 0
+      for (const n of this.nodes.values()) {
+        if (n.kind !== 'start') continue
+        const reach = this.reachable(n, known)
+        if (reach > best) {
+          best = reach
+          start = n
+        }
+      }
+      classIndex = start?.classStartIndex?.[0]
+    }
+    if (!start || classIndex === undefined) return null
+    known.add(start.key)
+    return { classIndex, start, allocated: known, unknown }
+  }
+
+  /** How many of `keys` connect to `from` through `keys` only. */
+  private reachable(from: TreeNode, keys: ReadonlySet<string>): number {
+    const seen = new Set<string>()
+    const queue = [from.key]
+    for (let i = 0; i < queue.length; i++) {
+      for (const nb of this.nodes.get(queue[i])?.adj ?? []) {
+        if (keys.has(nb) && !seen.has(nb)) {
+          seen.add(nb)
+          queue.push(nb)
+        }
+      }
+    }
+    return seen.size
+  }
+
   search(query: string): Set<string> {
     const q = query.trim().toLowerCase()
     const hits = new Set<string>()

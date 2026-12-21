@@ -1,6 +1,7 @@
 mod log_watch;
 mod notify;
 mod placement;
+mod pob_link;
 mod settings;
 mod tray;
 mod window;
@@ -60,6 +61,7 @@ pub fn run() {
             notify::notify_settings,
             notify::set_notify_settings,
             notify::notify_test,
+            pob_link::fetch_pob_link,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

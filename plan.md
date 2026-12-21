@@ -195,7 +195,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       `npm run tree-update -- <tag>`.
 - [ ] Icon node dari aset gambar resmi (sekarang masih lingkaran berwarna).
 - [ ] Alokasi ascendancy dan pilihan atribut (Str/Dex/Int) per node.
-- [ ] Decode / encode PoB2 code untuk passive.
+- [x] Import PoB2 code atau link pobb.in / pastebin.com sebagai rencana (pilih spec kalau
+      build punya beberapa tree). Link diambil lewat backend karena CORS.
+- [ ] Export rencana ke PoB2 code.
 - [ ] Rencana per level (node mana diambil di level berapa).
 
 ### Fase 3 — Price check

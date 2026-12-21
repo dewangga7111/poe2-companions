@@ -3,6 +3,7 @@
   import { DEMO_PLAN, isDemo } from '../demo'
   import { log } from '../logStore.svelte'
   import { TREE_VERSION, TreeModel, type TreeNode } from './model'
+  import PobImport, { type ImportResult } from './PobImport.svelte'
   import { draw, fitView, pick, toTree, type View } from './render'
 
   const STORAGE_KEY = 'poe2c.tree.plan'
@@ -100,6 +101,22 @@
     }
     preview = new Set()
     save()
+  }
+
+  function importNodes(nodes: string[], className: string | null): ImportResult {
+    if (!model) return { ok: false, note: 'Data tree belum siap.' }
+    const plan = model.planFromNodes(nodes, className)
+    if (!plan) return { ok: false, note: 'Tidak bisa menentukan class dari build ini.' }
+    if (plan.allocated.size <= 1) {
+      return { ok: false, note: `Tidak ada node yang cocok dengan tree ${TREE_VERSION}.` }
+    }
+    classIndex = plan.classIndex
+    allocated = plan.allocated
+    preview = new Set()
+    save()
+    fit()
+    const skipped = plan.unknown ? ` ${plan.unknown} node tidak dikenal (beda versi tree?) dilewati.` : ''
+    return { ok: true, note: `${plan.allocated.size - 1} node dimuat.${skipped}` }
   }
 
   function centerOn(n: TreeNode, scale?: number) {
@@ -285,6 +302,11 @@
         {:else}
           <p class="muted">Pilih class, lalu klik node untuk menyusun rencana.</p>
         {/if}
+      </section>
+
+      <section>
+        <h3>Import dari Path of Building</h3>
+        <PobImport onimport={importNodes} />
       </section>
 
       <section>

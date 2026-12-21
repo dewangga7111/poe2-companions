@@ -172,7 +172,8 @@ Toolchain MSVC tidak memunculkan warning ini.
 - [x] Notifikasi whisper ke HP lewat Discord webhook / ntfy. Mode: selalu, saat game tidak
       fokus atau AFK, atau hanya AFK. Whisper lama dari backlog tidak dikirim.
 - [x] Tray icon: tombol close menyembunyikan app ke tray (bisa dimatikan), menu Tampilkan/Keluar.
-- [ ] Hotkey global untuk tampil/sembunyi window.
+- [x] Hotkey global untuk tampil/sembunyi window (default `Ctrl+Shift+F12`, bisa diganti atau
+      dimatikan di Settings; wajib pakai modifier supaya tidak mengambil tombol game).
 - [ ] Split per act dibandingkan personal best (perlu riwayat run di SQLite, Fase 4).
 
 Format log PoE2 yang dipakai (dicek di log asli, Des 2026):

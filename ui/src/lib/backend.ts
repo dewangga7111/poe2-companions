@@ -145,3 +145,16 @@ export const notifyTest = (settings: NotifySettings) => invoke<string>('notify_t
 
 /** Raw build code behind a pobb.in or pastebin.com link. */
 export const fetchPobLink = (link: string) => invoke<string>('fetch_pob_link', { link })
+
+// ---- global hotkey (src-tauri/src/hotkey.rs) ----
+
+export type HotkeyStatus = {
+  /** Saved hotkey text, e.g. "Ctrl+Shift+F12"; empty = off. */
+  hotkey: string
+  /** Why the saved hotkey could not be registered, if it could not. */
+  error: string | null
+}
+
+export const hotkeyStatus = () => invoke<HotkeyStatus>('hotkey_status')
+/** Registers the new hotkey; rejects with a readable message and keeps the old one on failure. */
+export const setHotkey = (hotkey: string) => invoke<HotkeyStatus>('set_hotkey', { hotkey })

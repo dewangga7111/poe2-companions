@@ -1,3 +1,4 @@
+mod hotkey;
 mod log_watch;
 mod notify;
 mod placement;
@@ -39,14 +40,17 @@ fn app_info() -> AppInfo {
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(hotkey::plugin())
         .setup(|app| {
             let path = app.path().app_config_dir()?.join("settings.json");
             let settings = settings::load(&path);
             app.manage(window::AppState::new(settings, path));
             app.manage(log_watch::LogState::default());
+            app.manage(hotkey::HotkeyState::default());
             window::create_main(app.handle())?;
             tray::create(app.handle())?;
             log_watch::start(app.handle());
+            hotkey::start(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -62,6 +66,8 @@ pub fn run() {
             notify::set_notify_settings,
             notify::notify_test,
             pob_link::fetch_pob_link,
+            hotkey::hotkey_status,
+            hotkey::set_hotkey,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,7 +1,7 @@
 //! Tray icon: keeps the app reachable while its window is hidden.
 
 use tauri::{
-    AppHandle, Manager,
+    AppHandle, Manager, Runtime,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -10,7 +10,7 @@ use crate::window::{self, MAIN};
 
 /// Show the window and bring it forward. Only called from a click by the user, so
 /// taking focus here is expected.
-pub fn show_main(app: &AppHandle) {
+pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window(MAIN) {
         let _ = w.show();
         let _ = w.unminimize();
@@ -18,11 +18,12 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-fn toggle_main(app: &AppHandle) {
+/// Hide the window when it is on screen, else show it (also from minimized).
+pub fn toggle_main<R: Runtime>(app: &AppHandle<R>) {
     let Some(w) = app.get_webview_window(MAIN) else {
         return;
     };
-    if w.is_visible().unwrap_or(false) {
+    if w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) {
         let _ = w.hide();
     } else {
         show_main(app);

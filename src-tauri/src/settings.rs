@@ -33,6 +33,8 @@ pub struct WindowSettings {
     pub last_rect: Option<Rect>,
     /// The close button hides the window to the tray instead of quitting.
     pub close_to_tray: bool,
+    /// Global hotkey that shows or hides the window. Empty = off.
+    pub hotkey: String,
 }
 
 impl Default for WindowSettings {
@@ -41,6 +43,7 @@ impl Default for WindowSettings {
             start_monitor: None,
             last_rect: None,
             close_to_tray: true,
+            hotkey: crate::hotkey::DEFAULT.to_owned(),
         }
     }
 }
@@ -99,6 +102,7 @@ mod tests {
                     height: 800,
                 }),
                 close_to_tray: false,
+                hotkey: "Alt+Shift+P".into(),
             },
             log: LogSettings {
                 client_txt: Some(

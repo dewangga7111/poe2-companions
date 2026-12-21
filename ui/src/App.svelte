@@ -6,6 +6,7 @@
   import Leveling from './lib/Leveling.svelte'
   import Trade from './lib/Trade.svelte'
   import NotifySettings from './lib/NotifySettings.svelte'
+  import HotkeySettings from './lib/HotkeySettings.svelte'
   import SkillTree from './lib/tree/SkillTree.svelte'
   import { startLogStore } from './lib/logStore.svelte'
 
@@ -83,6 +84,7 @@
     {:else if active === 'settings'}
       <div class="stack">
         <MonitorSettings />
+        <HotkeySettings />
         <LogSettings />
         <NotifySettings />
       </div>

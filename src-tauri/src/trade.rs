@@ -10,7 +10,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use poe_trade::{BaseIndex, ItemQuery, Listing, StatIndex, TradeClient};
+use poe_trade::{BaseIndex, ItemQuery, Listing, Offer, StatIndex, StaticIndex, TradeClient};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
@@ -29,6 +29,7 @@ pub struct TradeState {
     client: TradeClient,
     cache_dir: PathBuf,
     index: Mutex<Option<Arc<(StatIndex, BaseIndex)>>>,
+    statics: Mutex<Option<Arc<StaticIndex>>>,
 }
 
 impl TradeState {
@@ -37,6 +38,7 @@ impl TradeState {
             client: TradeClient::new(concat!("poe2-companion/", env!("CARGO_PKG_VERSION"))),
             cache_dir,
             index: Mutex::new(None),
+            statics: Mutex::new(None),
         }
     }
 
@@ -79,6 +81,95 @@ impl TradeState {
         *self.index.lock().unwrap() = Some(index.clone());
         Ok(index)
     }
+}
+
+impl TradeState {
+    fn statics(&self) -> Result<Arc<StaticIndex>, String> {
+        if let Some(i) = self.statics.lock().unwrap().clone() {
+            return Ok(i);
+        }
+        let json = self.data("trade-static.json", || self.client.static_json())?;
+        let index = Arc::new(
+            StaticIndex::from_json(&json).map_err(|e| format!("data exchange trade rusak: {e}"))?,
+        );
+        *self.statics.lock().unwrap() = Some(index.clone());
+        Ok(index)
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CurrencyResult {
+    pub league: String,
+    /// Exchange id and name of the copied item.
+    pub want: String,
+    pub want_text: String,
+    /// What it is priced in.
+    pub have: String,
+    pub have_text: String,
+    pub total: u64,
+    /// Median of the cheapest offers, in `have` per one `want`.
+    pub typical: Option<f64>,
+    /// Size of the copied stack, to value the whole stack.
+    pub stack: Option<u32>,
+    pub offers: Vec<Offer>,
+}
+
+/// Offers looked at for the typical price.
+const TYPICAL_OF: usize = 10;
+
+/// Price a stackable item (currency, runes, essences ...) on the bulk exchange.
+#[tauri::command]
+pub async fn currency_price(
+    app: AppHandle,
+    league: String,
+    text: String,
+    have: Option<String>,
+) -> Result<CurrencyResult, String> {
+    blocking(move || {
+        let item = poe_item::parse_item(&text).map_err(|e| e.to_string())?;
+        let trade = app.state::<TradeState>();
+        let statics = trade.statics()?;
+        let want = statics
+            .id_for(&item.base)
+            .ok_or_else(|| format!("\"{}\" tidak ada di bulk exchange", item.base))?
+            .to_owned();
+        let have = have.unwrap_or_else(|| poe_trade::default_have(&want).to_owned());
+        let found = trade
+            .client
+            .exchange(&league, &poe_trade::exchange_body(&want, &have, true))
+            .map_err(|e| e.to_string())?;
+        let mut offers = found.offers;
+        offers.truncate(TYPICAL_OF);
+        Ok(CurrencyResult {
+            league,
+            want_text: statics.text_for(&want).unwrap_or(&item.base).to_owned(),
+            have_text: statics.text_for(&have).unwrap_or(&have).to_owned(),
+            typical: poe_trade::typical_price(&offers, TYPICAL_OF),
+            stack: item.stack_size.map(|(n, _)| n),
+            total: found.total,
+            want,
+            have,
+            offers,
+        })
+    })
+    .await
+}
+
+/// Whether an item text is priced on the bulk exchange rather than by search.
+#[tauri::command]
+pub async fn is_exchange_item(app: AppHandle, text: String) -> Result<bool, String> {
+    blocking(move || {
+        let item = poe_item::parse_item(&text).map_err(|e| e.to_string())?;
+        if item.stack_size.is_none() && !matches!(item.rarity, poe_item::Rarity::Currency) {
+            return Ok(false);
+        }
+        Ok(app
+            .state::<TradeState>()
+            .statics()?
+            .id_for(&item.base)
+            .is_some())
+    })
+    .await
 }
 
 #[derive(Debug, Clone, Serialize)]

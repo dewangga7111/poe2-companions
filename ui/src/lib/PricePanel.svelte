@@ -1,17 +1,20 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import {
+    currencyPrice,
+    isExchangeItem,
     priceQuery,
     priceSearch,
     setTradeLeague,
     tradeLeagues,
     tradeSettings,
     type Item,
+    type CurrencyResult,
     type ItemQuery,
     type League,
     type PriceResult,
   } from './backend'
-  import { demoQuery, demoResult, isDemo } from './demo'
+  import { demoCurrency, demoQuery, demoResult, isDemo } from './demo'
 
   let { text, item }: { text: string; item: Item } = $props()
 
@@ -22,11 +25,13 @@
   let auto = $state(localStorage.getItem(AUTO_KEY) !== 'false')
   let query = $state<ItemQuery | null>(null)
   let result = $state.raw<PriceResult | null>(null)
+  /** Stackable items (currency, runes, essences ...) go to the bulk exchange instead. */
+  let mode = $state<'search' | 'exchange' | null>(null)
+  let have = $state<string | null>(null)
+  let exchange = $state.raw<CurrencyResult | null>(null)
   let busy = $state(false)
   let error = $state<string | null>(null)
   let copied = $state<string | null>(null)
-
-  const searchable = $derived(item.rarity !== 'currency')
 
   onMount(async () => {
     if (isDemo()) {
@@ -39,7 +44,7 @@
       leagues = ls
       league = s.league && ls.some((l) => l.id === s.league) ? s.league : (ls[0]?.id ?? '')
       // the item may have arrived before the league list
-      if (auto && query && !result) search()
+      if (auto && mode && !result && !exchange) search()
     } catch (e) {
       error = String(e)
     }
@@ -48,32 +53,46 @@
   // a new item text gives a new default query, and searches right away when enabled
   $effect(() => {
     const t = text
+    const stackable = item.stack_size !== null || item.rarity === 'currency'
     result = null
+    exchange = null
     error = null
-    if (!searchable) {
-      query = null
-      return
-    }
+    query = null
+    mode = null
+    have = null
     if (isDemo()) {
-      query = demoQuery()
-      result = demoResult()
+      if (stackable) {
+        mode = 'exchange'
+        exchange = demoCurrency()
+      } else {
+        mode = 'search'
+        query = demoQuery()
+        result = demoResult()
+      }
       return
     }
-    priceQuery(t)
-      .then((q) => {
+    const ready = async () => {
+      if (stackable && (await isExchangeItem(t))) return 'exchange' as const
+      if (item.rarity === 'currency') throw new Error('Item ini tidak ada di bulk exchange.')
+      query = await priceQuery(t)
+      return 'search' as const
+    }
+    ready()
+      .then((m) => {
         if (t !== text) return
-        query = q
+        mode = m
         if (auto && league) search()
       })
       .catch((e) => (error = String(e)))
   })
 
   async function search() {
-    if (!query || !league || busy) return
+    if (!league || busy || !mode || (mode === 'search' && !query)) return
     busy = true
     error = null
     try {
-      result = await priceSearch(league, $state.snapshot(query))
+      if (mode === 'exchange') exchange = await currencyPrice(league, text, have)
+      else result = await priceSearch(league, $state.snapshot(query)!)
     } catch (e) {
       error = String(e)
     } finally {
@@ -97,6 +116,9 @@
     setTimeout(() => (copied = copied === key ? null : copied), 1500)
   }
 
+  const fmtNum = (n: number) =>
+    n >= 100 ? Math.round(n).toString() : n >= 1 ? String(Math.round(n * 100) / 100) : n.toPrecision(3)
+
   function age(iso: string | null) {
     if (!iso) return ''
     const m = Math.round((Date.now() - Date.parse(iso)) / 60_000)
@@ -119,51 +141,93 @@
 <section class="card">
   <h3>Harga</h3>
 
-  {#if !searchable}
-    <p class="muted">Currency diperdagangkan lewat Currency Exchange, belum didukung di sini.</p>
-  {:else}
-    <div class="row">
-      <select value={league} onchange={(e) => chooseLeague(e.currentTarget.value)}>
-        {#each leagues as l (l.id)}<option value={l.id}>{l.text}</option>{/each}
+  <div class="row">
+    <select value={league} onchange={(e) => chooseLeague(e.currentTarget.value)}>
+      {#each leagues as l (l.id)}<option value={l.id}>{l.text}</option>{/each}
+    </select>
+    <label class="muted small"><input type="checkbox" checked={auto} onchange={toggleAuto} /> otomatis</label>
+  </div>
+
+  {#if mode === 'exchange'}
+    <p class="what">Bulk exchange · dibayar dengan
+      <select bind:value={have} onchange={() => (exchange = null)}>
+        <option value={null}>otomatis</option>
+        <option value="exalted">Exalted Orb</option>
+        <option value="divine">Divine Orb</option>
+        <option value="chaos">Chaos Orb</option>
       </select>
-      <label class="muted small"><input type="checkbox" checked={auto} onchange={toggleAuto} /> otomatis</label>
-    </div>
+    </p>
+  {/if}
 
-    {#if query}
-      <p class="what">
-        {#if query.name}<b>{query.name}</b>{/if}
-        {query.base ?? 'semua base'}
-        {#if query.corrupted}<span class="muted">· corrupted</span>{/if}
-      </p>
+  {#if mode === 'search' && query}
+    <p class="what">
+      {#if query.name}<b>{query.name}</b>{/if}
+      {query.base ?? 'semua base'}
+      {#if query.corrupted}<span class="muted">· corrupted</span>{/if}
+    </p>
 
-      <ul class="filters">
-        {#each query.filters as f, i (i)}
-          <li class={{ off: !f.enabled, unknown: !f.id }}>
-            <input
-              type="checkbox"
-              bind:checked={f.enabled}
-              disabled={!f.id}
-              title={f.id ? '' : 'Stat ini tidak dikenali trade site'}
-            />
-            <span class="kind">{KIND[f.kind]}</span>
-            <span class="text">{f.text}</span>
-            {#if f.value !== null}
-              <input class="min" type="number" step="any" bind:value={f.min} disabled={!f.enabled} title="Minimum" />
-            {/if}
-          </li>
-        {/each}
-      </ul>
-      <label class="muted small">
-        <input type="checkbox" bind:checked={query.online_only} /> Hanya penjual online
-      </label>
-    {/if}
+    <ul class="filters">
+      {#each query.filters as f, i (i)}
+        <li class={{ off: !f.enabled, unknown: !f.id }}>
+          <input
+            type="checkbox"
+            bind:checked={f.enabled}
+            disabled={!f.id}
+            title={f.id ? '' : 'Stat ini tidak dikenali trade site'}
+          />
+          <span class="kind">{KIND[f.kind]}</span>
+          <span class="text">{f.text}</span>
+          {#if f.value !== null}
+            <input class="min" type="number" step="any" bind:value={f.min} disabled={!f.enabled} title="Minimum" />
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    <label class="muted small">
+      <input type="checkbox" bind:checked={query.online_only} /> Hanya penjual online
+    </label>
+  {/if}
 
-    <button class="go" onclick={search} disabled={!query || !league || busy}>
+  {#if mode}
+    <button class="go" onclick={search} disabled={!league || busy}>
       {busy ? 'Mencari...' : 'Cari harga'}
     </button>
   {/if}
 
   {#if error}<p class="danger">{error}</p>{/if}
+
+  {#if exchange}
+    <div class="result">
+      {#if exchange.typical !== null}
+        <p class="typical">
+          {#if exchange.typical >= 1}
+            1 {exchange.want_text} ≈ <b>{fmtNum(exchange.typical)}</b> {exchange.have_text}
+          {:else}
+            <!-- cheap things read better the other way round -->
+            1 {exchange.have_text} ≈ <b>{fmtNum(1 / exchange.typical)}</b> {exchange.want_text}
+          {/if}
+        </p>
+        {#if exchange.stack && exchange.stack > 1}
+          <p class="muted">Stack {exchange.stack} ≈ {fmtNum(exchange.typical * exchange.stack)} {exchange.have_text}</p>
+        {/if}
+      {:else}
+        <p class="muted">Tidak ada penawaran.</p>
+      {/if}
+      <ol>
+        {#each exchange.offers as o, i (i)}
+          <li>
+            <span class="price">{fmtNum(o.pay_amount)} <span class="cur">{o.pay_currency}</span></span>
+            <span class="muted small">→ {fmtNum(o.get_amount)}{#if o.stock !== null} · stok {o.stock}{/if}</span>
+            <span class="muted small">{age(o.indexed)}</span>
+          </li>
+        {/each}
+      </ol>
+      <p class="muted small">
+        {exchange.total} penawaran. Harga khas = median 10 termurah, karena yang paling murah sering
+        umpan.
+      </p>
+    </div>
+  {/if}
 
   {#if result}
     <div class="result">
@@ -285,6 +349,15 @@
     grid-template-columns: 1fr auto auto;
     gap: 8px;
     align-items: baseline;
+  }
+
+  .typical {
+    margin: 0 0 4px;
+    font-size: 15px;
+  }
+
+  .typical b {
+    color: var(--gold);
   }
 
   .price {

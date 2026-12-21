@@ -273,3 +273,30 @@ export const setTradeLeague = (league: string | null) => invoke<void>('set_trade
 export const priceQuery = (text: string) => invoke<ItemQuery>('price_query', { text })
 export const priceSearch = (league: string, query: ItemQuery) =>
   invoke<PriceResult>('price_search', { league, query })
+
+export type Offer = {
+  pay_currency: string
+  pay_amount: number
+  get_currency: string
+  get_amount: number
+  stock: number | null
+  indexed: string | null
+}
+
+export type CurrencyResult = {
+  league: string
+  want: string
+  want_text: string
+  have: string
+  have_text: string
+  total: number
+  /** Median of the cheapest offers, in `have` per one `want`. */
+  typical: number | null
+  stack: number | null
+  offers: Offer[]
+}
+
+/** Price a stackable item on the bulk exchange; `have` defaults to exalted (divine for exalted). */
+export const currencyPrice = (league: string, text: string, have: string | null = null) =>
+  invoke<CurrencyResult>('currency_price', { league, text, have })
+export const isExchangeItem = (text: string) => invoke<boolean>('is_exchange_item', { text })

@@ -80,6 +80,8 @@ pub fn run() {
             trade::set_trade_league,
             trade::price_query,
             trade::price_search,
+            trade::currency_price,
+            trade::is_exchange_item,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

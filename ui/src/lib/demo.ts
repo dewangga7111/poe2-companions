@@ -1,6 +1,6 @@
 // Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
 // Only active outside Tauri, so the real app never shows it.
-import type { CopiedItem, Item, ItemQuery, LogStatus, PriceResult } from './backend'
+import type { CopiedItem, CurrencyResult, Item, ItemQuery, LogStatus, PriceResult } from './backend'
 import demoItemData from './demo-item.json'
 
 export const isDemo = () =>
@@ -51,11 +51,30 @@ export const DEMO_PLAN = {
   ],
 }
 
-/** Parsed by poe-item from crates/poe-item/tests/items/crossbow_everything.txt. */
-export const demoItem = (): CopiedItem => ({
-  at: Date.now() - 30_000,
-  text: demoItemData.text,
-  item: demoItemData.item as Item,
+/** Parsed by poe-item from crates/poe-item/tests/items/; `?item=currency` picks the currency. */
+export const demoItem = (): CopiedItem => {
+  const which = new URLSearchParams(location.search).get('item') === 'currency' ? 'currency' : 'weapon'
+  const data = demoItemData[which]
+  return { at: Date.now() - 30_000, text: data.text, item: data.item as Item }
+}
+
+export const demoCurrency = (): CurrencyResult => ({
+  league: 'Demo League',
+  want: 'exalted',
+  want_text: 'Exalted Orb',
+  have: 'divine',
+  have_text: 'Divine Orb',
+  total: 23,
+  typical: 0.0035,
+  stack: 1234,
+  offers: [300, 290, 285, 280, 270].map((n, i) => ({
+    pay_currency: 'divine',
+    pay_amount: 1,
+    get_currency: 'exalted',
+    get_amount: n,
+    stock: 100 * (i + 1),
+    indexed: new Date(Date.now() - (i + 1) * 3_600_000).toISOString(),
+  })),
 })
 
 export const demoQuery = (): ItemQuery => ({

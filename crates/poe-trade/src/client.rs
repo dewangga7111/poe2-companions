@@ -44,12 +44,14 @@ impl std::error::Error for TradeError {}
 enum Endpoint {
     Search,
     Fetch,
+    Exchange,
     Data,
 }
 
 struct Limits {
     search: Policy,
     fetch: Policy,
+    exchange: Policy,
     data: Policy,
 }
 
@@ -58,6 +60,7 @@ impl Limits {
         match e {
             Endpoint::Search => &mut self.search,
             Endpoint::Fetch => &mut self.fetch,
+            Endpoint::Exchange => &mut self.exchange,
             Endpoint::Data => &mut self.data,
         }
     }
@@ -113,6 +116,7 @@ impl TradeClient {
             limits: Mutex::new(Limits {
                 search: Policy::new(parse_rules("5:10:60,15:60:300,30:300:1800")),
                 fetch: Policy::new(parse_rules("12:4:10,16:12:300")),
+                exchange: Policy::new(parse_rules("5:15:60,10:90:300,30:300:1800")),
                 data: Policy::new(parse_rules("5:10:60")),
             }),
         }
@@ -165,6 +169,31 @@ impl TradeClient {
                 })
                 .unwrap_or_default(),
         })
+    }
+
+    /// Raw `data/static` JSON (exchange ids), for [`crate::StaticIndex::from_json`].
+    pub fn static_json(&self) -> Result<String, TradeError> {
+        self.call(Endpoint::Data, |a| {
+            a.get(format!("{BASE}/data/static"))
+                .header("User-Agent", &self.user_agent)
+                .call()
+        })
+        .map(|v| v.to_string())
+    }
+
+    /// Bulk exchange offers, body from [`crate::exchange_body`].
+    pub fn exchange(
+        &self,
+        league: &str,
+        body: &Value,
+    ) -> Result<crate::ExchangeResult, TradeError> {
+        let url = format!("{BASE}/exchange/poe2/{}", encode(league));
+        let v = self.call(Endpoint::Exchange, |a| {
+            a.post(&url)
+                .header("User-Agent", &self.user_agent)
+                .send_json(body)
+        })?;
+        Ok(crate::exchange::parse_exchange(&v))
     }
 
     /// Listings for up to [`FETCH_MAX`] ids of a search.

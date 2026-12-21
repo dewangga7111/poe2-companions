@@ -213,7 +213,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       dari browser di IP yang sama, dan `Retry-After`.
 - [x] Panel harga: pilih league (challenge league dulu), centang/ubah min filter, cari otomatis
       saat item di-copy, salin whisper dan link trade site. Data stat/base trade di-cache 24 jam.
-- [ ] Currency lewat Currency Exchange API.
+- [x] Currency dan item stackable lewat bulk exchange trade site: harga khas = median 10
+      penawaran termurah (penawaran umpan 1:1 tidak ikut menentukan), nilai satu stack, pilih
+      bayar dengan exalted / divine / chaos.
 - [ ] Pseudo stat (total resist, total life) dan filter item level / quality.
 - [ ] Overlay kecil di atas game untuk hasil price check (sekarang di window app).
 

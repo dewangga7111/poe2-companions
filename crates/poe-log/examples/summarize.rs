@@ -25,10 +25,12 @@ fn main() {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut samples: BTreeMap<String, String> = BTreeMap::new();
     let mut unparsed = 0;
+    let mut session = poe_log::Session::default();
     for line in &lines {
         match parse_line(line) {
             None => unparsed += 1,
             Some(l) => {
+                session.apply(&l);
                 let key = match &l.event {
                     None => "(no event)".to_owned(),
                     Some(LogEvent::Chat { channel, .. }) => {
@@ -47,6 +49,20 @@ fn main() {
     println!("{} lines, {unparsed} not parseable", lines.len());
     for (k, v) in counts {
         println!("{v:>7}  {k}");
+    }
+    let runs: Vec<_> = session
+        .maps
+        .iter()
+        .chain(session.current_map.as_ref())
+        .collect();
+    if !runs.is_empty() {
+        println!("map runs:");
+        for r in runs {
+            println!(
+                "  {} {} (lvl {}) {}s inside, {} entries, {} deaths",
+                r.started_at, r.name, r.area_level, r.seconds, r.entries, r.deaths
+            );
+        }
     }
     if shapes {
         for (k, v) in samples {

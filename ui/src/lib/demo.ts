@@ -1,6 +1,6 @@
 // Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
 // Only active outside Tauri, so the real app never shows it.
-import type { CopiedItem, CurrencyResult, Item, ItemQuery, LogStatus, PriceResult } from './backend'
+import type { CopiedItem, CurrencyResult, HistoryView, Item, ItemQuery, LogStatus, PriceResult } from './backend'
 import demoItemData from './demo-item.json'
 
 export const isDemo = () =>
@@ -36,6 +36,34 @@ export function demoStatus(): LogStatus {
       afk: false,
       game_focused: true,
       recent: [],
+      maps: [
+        ['MapSpiderWoods', 'Spider Woods', 65, 95, 329, 3, 1],
+        ['MapRiverside', 'Riverside', 66, 80, 412, 2, 0],
+        ['MapCanyon', 'Canyon', 66, 66, 254, 1, 0],
+        ['MapSpiderWoods', 'Spider Woods', 67, 50, 301, 2, 2],
+        ['MapBluff', 'Bluff', 67, 30, 280, 1, 0],
+      ].map(([id, name, level, ago, seconds, entries, deaths]) => ({
+        area_id: id as string,
+        name: name as string,
+        area_level: level as number,
+        started_at: at(ago as number),
+        last_exit: at((ago as number) - (seconds as number) / 60),
+        seconds: seconds as number,
+        inside_since: null,
+        deaths: deaths as number,
+        entries: entries as number,
+      })),
+      current_map: {
+        area_id: 'MapForge',
+        name: 'Forge',
+        area_level: 68,
+        started_at: at(6),
+        last_exit: at(2),
+        seconds: 200,
+        inside_since: at(2),
+        deaths: 0,
+        entries: 2,
+      },
     },
   }
 }
@@ -111,3 +139,31 @@ export const demoResult = (): PriceResult => ({
     mods: [],
   })),
 })
+
+export function demoHistory(days: number): HistoryView {
+  const list = Array.from({ length: days }, (_, i) => {
+    const d = new Date(Date.now() - (days - 1 - i) * 86_400_000)
+    const played = (i * 7) % 5 !== 0
+    const minutes = played ? 40 + ((i * 37) % 180) : 0
+    const maps = played && i > days / 3 ? Math.floor(minutes / 9) : 0
+    return {
+      day: d.toISOString().slice(0, 10),
+      active_minutes: minutes,
+      maps,
+      map_seconds: maps * 290,
+      deaths: played ? (i * 3) % 4 : 0,
+      level_ups: played && i < days / 2 ? 3 : 0,
+    }
+  })
+  const sum = (k: 'active_minutes' | 'maps' | 'map_seconds' | 'deaths') => list.reduce((a, d) => a + d[k], 0)
+  return {
+    days: list,
+    totals: {
+      active_minutes: sum('active_minutes'),
+      maps: sum('maps'),
+      map_seconds: sum('map_seconds'),
+      deaths: sum('deaths'),
+      first_day: list[0].day,
+    },
+  }
+}

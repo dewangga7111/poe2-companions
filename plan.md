@@ -174,7 +174,7 @@ Toolchain MSVC tidak memunculkan warning ini.
 - [x] Tray icon: tombol close menyembunyikan app ke tray (bisa dimatikan), menu Tampilkan/Keluar.
 - [x] Hotkey global untuk tampil/sembunyi window (default `Ctrl+Shift+F12`, bisa diganti atau
       dimatikan di Settings; wajib pakai modifier supaya tidak mengambil tombol game).
-- [ ] Split per act dibandingkan personal best (perlu riwayat run di SQLite, Fase 4).
+- [ ] Split per act dibandingkan personal best (lihat Fase 4).
 
 Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - Zone: `Generating level N area "ID" with seed S` (DEBUG), lalu `[SCENE] Set Source [Nama]`.
@@ -220,9 +220,18 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [ ] Overlay kecil di atas game untuk hasil price check (sekarang di window app).
 
 ### Fase 4 — Mapping & analitik
-- [ ] Map session tracker dan profit per jam.
-- [ ] Cek waystone dengan profil build.
-- [ ] Dashboard SQLite (grafik playtime, level, profit).
+- [x] Map session tracker dari `Client.txt` (`MapRun` di `poe-log`): satu run = satu instance
+      map (id + seed sama), termasuk balik lewat portal. Waktu di dalam map tanpa hideout,
+      jumlah masuk, death. Halaman Mapping: map sekarang (waktu live), ringkasan (median,
+      map/jam, persen waktu di dalam map), riwayat run.
+- [ ] Profit per jam: perlu nilai loot. Log tidak mencatat item yang dipungut; opsi nanti:
+      input manual atau selisih stash lewat OAuth (Fase 5).
+- [x] Cek waystone: daftar teks mod yang dihindari (diatur sendiri, disimpan lokal). Mod
+      waystone yang cocok ditandai merah di Price Check.
+- [x] Riwayat jangka panjang di SQLite (`history.sqlite` di app data): map run, level up,
+      death, menit aktif. Insert idempoten, jadi baca ulang backlog tidak dobel. Dashboard:
+      angka total + grafik per hari (waktu aktif, map, death) untuk 14/30/90 hari, plus tabel.
+- [ ] Split per act vs personal best (datanya sudah ada di tabel `level_ups` / riwayat).
 
 ### Fase 5 — Akun, build & tracking skill
 - [ ] OAuth (PKCE) ke API resmi, ambil karakter realm `poe2`.

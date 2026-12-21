@@ -10,17 +10,19 @@
   import SkillTree from './lib/tree/SkillTree.svelte'
   import { startItemStore } from './lib/itemStore.svelte'
   import { startLogStore } from './lib/logStore.svelte'
+  import HistoryPanel from './lib/HistoryPanel.svelte'
+  import Mapping from './lib/Mapping.svelte'
   import PriceCheck from './lib/PriceCheck.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
 
   const pages: Page[] = [
-    { id: 'dashboard', label: 'Dashboard', phase: 0, blurb: 'Ringkasan sesi dan status app.' },
+    { id: 'dashboard', label: 'Dashboard', phase: 0, blurb: 'Riwayat bermain dan status app.' },
     { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, waktu per act, death, dan passive dari Client.txt.' },
     { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper dan permintaan trade dari Client.txt.' },
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Planner passive tree, ditandai dengan passive yang tercatat di log.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Item yang di-copy di game (Ctrl+C): mod, tier, DPS.' },
-    { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Map tracker dan profit per jam.' },
+    { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Run map dari Client.txt: waktu di dalam map, portal, death.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'OAuth, gear, dan tracking skill per level.' },
     { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
   ]
@@ -63,7 +65,8 @@
     <p class="muted">{current.blurb}</p>
 
     {#if active === 'dashboard'}
-      <section class="card">
+      <HistoryPanel />
+      <section class="card status">
         <h3>Status backend</h3>
         {#if info}
           <p>Tersambung ke Rust backend.</p>
@@ -87,6 +90,8 @@
       <SkillTree />
     {:else if active === 'price'}
       <PriceCheck />
+    {:else if active === 'mapping'}
+      <Mapping />
     {:else if active === 'settings'}
       <div class="stack">
         <MonitorSettings />
@@ -103,6 +108,10 @@
 </div>
 
 <style>
+  .status {
+    margin-top: 12px;
+  }
+
   .shell {
     display: grid;
     grid-template-columns: 200px 1fr;

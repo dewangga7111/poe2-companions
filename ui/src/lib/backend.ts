@@ -80,7 +80,23 @@ export type Whisper = {
 }
 
 /** Timestamps are the game's local time, "YYYY-MM-DDTHH:MM:SS". */
+/** One map instance, including returns through portals (crates/poe-log MapRun). */
+export type MapRun = {
+  area_id: string
+  name: string
+  area_level: number
+  started_at: string
+  last_exit: string
+  /** Closed stays inside; add now - inside_since while inside. */
+  seconds: number
+  inside_since: string | null
+  deaths: number
+  entries: number
+}
+
 export type Session = {
+  maps: MapRun[]
+  current_map: MapRun | null
   started_at: string | null
   last_seen: string | null
   character: { name: string; class: string; level: number } | null
@@ -300,3 +316,29 @@ export type CurrencyResult = {
 export const currencyPrice = (league: string, text: string, have: string | null = null) =>
   invoke<CurrencyResult>('currency_price', { league, text, have })
 export const isExchangeItem = (text: string) => invoke<boolean>('is_exchange_item', { text })
+
+// ---- long-term history (src-tauri/src/history.rs) ----
+
+export type DayStats = {
+  /** YYYY-MM-DD */
+  day: string
+  active_minutes: number
+  maps: number
+  map_seconds: number
+  deaths: number
+  level_ups: number
+}
+
+export type HistoryView = {
+  days: DayStats[]
+  totals: {
+    active_minutes: number
+    maps: number
+    map_seconds: number
+    deaths: number
+    first_day: string | null
+  }
+}
+
+/** The last `days` days up to today, empty days included. */
+export const history = (days: number) => invoke<HistoryView>('history', { days })

@@ -2,6 +2,7 @@
   import { parseItemText, type CopiedItem, type Item, type ItemMod, type Stat } from './backend'
   import { items } from './itemStore.svelte'
   import PricePanel from './PricePanel.svelte'
+  import WaystoneCheck from './WaystoneCheck.svelte'
 
   let pasted = $state('')
   let pasteError = $state<string | null>(null)
@@ -166,6 +167,10 @@
             </div>
           {/each}
         </div>
+      {/if}
+
+      {#if item.waystone_tier !== null}
+        <WaystoneCheck {item} />
       {/if}
 
       <footer>

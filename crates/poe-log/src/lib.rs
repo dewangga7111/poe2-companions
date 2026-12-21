@@ -17,8 +17,8 @@ mod trade;
 pub use event::{ChatChannel, LogEvent};
 pub use parse::{LogLine, Severity, parse_line};
 pub use session::{
-    ActTime, ActiveStay, Area, Character, DeathRecord, HISTORY_LIMIT, Passive, RECENT_LIMIT,
-    Session, TimedEvent, Whisper, act_of,
+    ActTime, ActiveStay, Area, Character, DeathRecord, HISTORY_LIMIT, MapRun, Passive,
+    RECENT_LIMIT, Session, TimedEvent, Whisper, act_of, is_map,
 };
 pub use tail::Tailer;
 pub use trade::{TradeRequest, parse_trade_whisper};

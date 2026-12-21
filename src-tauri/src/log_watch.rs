@@ -14,7 +14,7 @@ use poe_log::{Session, Tailer, Whisper, locate, parse_line};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::{notify, window::AppState};
+use crate::{history::HistoryState, notify, window::AppState};
 
 /// Read this much of the end of the log at start to restore character, area and feed.
 const BACKLOG_BYTES: u64 = 2 * 1024 * 1024;
@@ -110,9 +110,16 @@ fn watch(app: AppHandle, path: PathBuf, generation: u64) {
                 let mut changed = inner.error.take().is_some();
                 let whispers_before = inner.session.whispers.len();
                 let newest_before = inner.session.whispers.back().cloned();
-                for line in lines.iter().filter_map(|l| parse_line(l)) {
+                let parsed: Vec<_> = lines.iter().filter_map(|l| parse_line(l)).collect();
+                for line in &parsed {
                     changed |= line.event.is_some();
-                    inner.session.apply(&line);
+                    inner.session.apply(line);
+                }
+                if !parsed.is_empty()
+                    && let Some(h) = &app.state::<HistoryState>().0
+                    && let Err(e) = h.record(&parsed, &inner.session)
+                {
+                    eprintln!("history: {e}");
                 }
                 if !backlog {
                     new_whispers = added_since(&inner.session, whispers_before, newest_before);

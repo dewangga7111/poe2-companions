@@ -73,6 +73,34 @@ pub struct ActiveStay {
     pub since: NaiveDateTime,
 }
 
+/// One map: everything between first entering a map instance and leaving it for
+/// another map, the campaign, or a closed client. Returning to the same instance
+/// (same area id and seed) through a portal continues the run.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MapRun {
+    pub area_id: String,
+    pub name: String,
+    pub area_level: u32,
+    #[serde(skip)]
+    seed: u64,
+    pub started_at: NaiveDateTime,
+    /// Last time the player left the map (or the start time while inside).
+    pub last_exit: NaiveDateTime,
+    /// Time inside the map, closed stays only; add the live stay from
+    /// [`MapRun::inside_since`] while it is set.
+    pub seconds: i64,
+    /// Set while the player is inside the map.
+    pub inside_since: Option<NaiveDateTime>,
+    pub deaths: u32,
+    /// Times entered, so `entries - 1` portals back in.
+    pub entries: u32,
+}
+
+/// `MapSpiderWoods` and other `Map...` ids are endgame maps.
+pub fn is_map(area_id: &str) -> bool {
+    area_id.starts_with("Map")
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Whisper {
     pub at: NaiveDateTime,
@@ -109,8 +137,12 @@ pub struct Session {
     pub game_focused: Option<bool>,
     /// Interesting events, newest last. Public chat and loading noise are left out.
     pub recent: VecDeque<TimedEvent>,
+    /// Finished map runs, newest last.
+    pub maps: VecDeque<MapRun>,
+    /// The map run in progress (inside the map, or out in hideout between portals).
+    pub current_map: Option<MapRun>,
     #[serde(skip)]
-    pending_area: Option<(u32, String)>,
+    pending_area: Option<(u32, String, u64)>,
 }
 
 /// `G2_4` and `G2_town` are act 2. Other ids (maps, hideouts) have no act.
@@ -140,6 +172,7 @@ impl Session {
             LogEvent::SessionStart => {
                 if let Some(end) = previous_seen {
                     self.close_stay(end);
+                    self.finish_map(end);
                 }
                 self.started_at = Some(at);
                 self.deaths = 0;
@@ -150,8 +183,8 @@ impl Session {
             LogEvent::AreaGenerated {
                 area_level,
                 area_id,
-                ..
-            } => self.pending_area = Some((*area_level, area_id.clone())),
+                seed,
+            } => self.pending_area = Some((*area_level, area_id.clone(), *seed)),
             LogEvent::SceneEntered { name } => feed_worthy = self.enter_area(name, at),
             LogEvent::LevelUp {
                 character,
@@ -184,6 +217,13 @@ impl Session {
                         character_level: self.character.as_ref().map(|c| c.level),
                     };
                     push_bounded(&mut self.death_log, record, HISTORY_LIMIT);
+                    if let Some(run) = self
+                        .current_map
+                        .as_mut()
+                        .filter(|r| r.inside_since.is_some())
+                    {
+                        run.deaths += 1;
+                    }
                 }
             }
             LogEvent::PassiveAllocated { id, name } => self.passives.push(Passive {
@@ -239,19 +279,27 @@ impl Session {
         if pending.is_none() && self.area.as_ref().is_some_and(|a| a.name == name) {
             return false;
         }
-        let (level, id) = match pending {
-            Some((level, id)) => (Some(level), Some(id)),
-            None => (None, None),
+        let (level, id, seed) = match pending {
+            Some((level, id, seed)) => (Some(level), Some(id), Some(seed)),
+            None => (None, None, None),
         };
         let act = id.as_deref().and_then(act_of);
 
         // Scenes without a generated instance (such as the world map) don't change
         // which act the player is in; a generated non-campaign area ends the stay.
-        if id.is_some() {
+        if let Some(id) = &id {
             self.close_stay(at);
             if let Some(act) = act {
                 self.start_stay(act, at);
             }
+            self.track_map(
+                id,
+                name,
+                level.unwrap_or(0),
+                seed.unwrap_or(0),
+                act.is_some(),
+                at,
+            );
         }
 
         self.area = Some(Area {
@@ -262,6 +310,63 @@ impl Session {
             entered_at: at,
         });
         true
+    }
+
+    /// Map runs: a generated area is the same run when id and seed match.
+    fn track_map(
+        &mut self,
+        id: &str,
+        name: &str,
+        level: u32,
+        seed: u64,
+        campaign: bool,
+        at: NaiveDateTime,
+    ) {
+        // leaving the map (to hideout, town or anywhere): stop its clock
+        if let Some(run) = self.current_map.as_mut()
+            && let Some(since) = run.inside_since.take()
+        {
+            run.seconds += (at - since).num_seconds().max(0);
+            run.last_exit = at;
+        }
+        if is_map(id) {
+            if let Some(run) = self
+                .current_map
+                .as_mut()
+                .filter(|r| r.area_id == id && r.seed == seed)
+            {
+                run.inside_since = Some(at);
+                run.entries += 1;
+                return;
+            }
+            self.finish_map(at);
+            self.current_map = Some(MapRun {
+                area_id: id.to_owned(),
+                name: name.to_owned(),
+                area_level: level,
+                seed,
+                started_at: at,
+                last_exit: at,
+                seconds: 0,
+                inside_since: Some(at),
+                deaths: 0,
+                entries: 1,
+            });
+        } else if campaign {
+            self.finish_map(at);
+        }
+    }
+
+    /// Move the run in progress to [`Session::maps`].
+    fn finish_map(&mut self, end: NaiveDateTime) {
+        let Some(mut run) = self.current_map.take() else {
+            return;
+        };
+        if let Some(since) = run.inside_since.take() {
+            run.seconds += (end - since).num_seconds().max(0);
+            run.last_exit = end;
+        }
+        push_bounded(&mut self.maps, run, HISTORY_LIMIT);
     }
 
     fn start_stay(&mut self, act: u32, at: NaiveDateTime) {
@@ -573,5 +678,107 @@ mod tests {
             feed(&mut s, chunk);
         }
         assert_eq!(s.recent.len(), RECENT_LIMIT);
+    }
+
+    /// Map run fixture: map, hideout, back to the same map, death, then a new map.
+    fn map_lines() -> Vec<&'static str> {
+        vec![
+            ": Hero (Mercenary) is now level 70",
+            "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 111",
+            "[SCENE] Set Source [Spider Woods]",
+            "DEBUG Generating level 65 area \"HideoutSummit\" with seed 1",
+            "[SCENE] Set Source [Summit Hideout]",
+            "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 111",
+            "[SCENE] Set Source [Spider Woods]",
+            ": Hero has been slain.",
+            "DEBUG Generating level 66 area \"MapRiverside\" with seed 222",
+            "[SCENE] Set Source [Riverside]",
+        ]
+    }
+
+    #[test]
+    fn map_runs_continue_through_portals() {
+        let mut s = Session::default();
+        feed(&mut s, &map_lines());
+        assert_eq!(s.maps.len(), 1);
+        let first = &s.maps[0];
+        assert_eq!(first.area_id, "MapSpiderWoods");
+        assert_eq!(first.name, "Spider Woods");
+        assert_eq!(first.area_level, 65);
+        assert_eq!(first.entries, 2);
+        assert_eq!(first.deaths, 1);
+        // inside from :02 to :04 and from :06 to :09; the hideout time is left out
+        assert_eq!(first.seconds, 5);
+        assert!(first.inside_since.is_none());
+
+        let current = s.current_map.as_ref().unwrap();
+        assert_eq!(current.area_id, "MapRiverside");
+        assert_eq!(current.entries, 1);
+        assert!(current.inside_since.is_some());
+    }
+
+    #[test]
+    fn same_map_with_new_seed_is_a_new_run() {
+        let mut s = Session::default();
+        feed(
+            &mut s,
+            &[
+                "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 1",
+                "[SCENE] Set Source [Spider Woods]",
+                "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 2",
+                "[SCENE] Set Source [Spider Woods]",
+            ],
+        );
+        assert_eq!(s.maps.len(), 1);
+        assert_eq!(s.current_map.as_ref().unwrap().entries, 1);
+    }
+
+    #[test]
+    fn campaign_area_or_closed_client_ends_the_run() {
+        let mut s = Session::default();
+        feed(
+            &mut s,
+            &[
+                "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 1",
+                "[SCENE] Set Source [Spider Woods]",
+                "DEBUG Generating level 60 area \"G3_town\" with seed 1",
+                "[SCENE] Set Source [Ziggurat Encampment]",
+            ],
+        );
+        assert_eq!(s.maps.len(), 1);
+        assert!(s.current_map.is_none());
+
+        let mut s = Session::default();
+        feed(
+            &mut s,
+            &[
+                "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 1",
+                "[SCENE] Set Source [Spider Woods]",
+                "some line",
+                "***** LOG FILE OPENING *****",
+            ],
+        );
+        assert_eq!(s.maps.len(), 1);
+        assert_eq!(
+            s.maps[0].seconds, 1,
+            "ends at the last line before the restart"
+        );
+    }
+
+    #[test]
+    fn deaths_in_hideout_do_not_count_for_the_map() {
+        let mut s = Session::default();
+        feed(
+            &mut s,
+            &[
+                ": Hero (Mercenary) is now level 70",
+                "DEBUG Generating level 65 area \"MapSpiderWoods\" with seed 1",
+                "[SCENE] Set Source [Spider Woods]",
+                "DEBUG Generating level 65 area \"HideoutSummit\" with seed 1",
+                "[SCENE] Set Source [Summit Hideout]",
+                ": Hero has been slain.",
+            ],
+        );
+        assert_eq!(s.current_map.as_ref().unwrap().deaths, 0);
     }
 }

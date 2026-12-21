@@ -1,3 +1,4 @@
+mod history;
 mod hotkey;
 mod item_watch;
 mod log_watch;
@@ -48,6 +49,12 @@ pub fn run() {
             let settings = settings::load(&path);
             app.manage(window::AppState::new(settings, path));
             app.manage(log_watch::LogState::default());
+            let db = app.path().app_data_dir()?.join("history.sqlite");
+            app.manage(history::HistoryState(
+                history::History::open(&db)
+                    .inspect_err(|e| eprintln!("history db {}: {e}", db.display()))
+                    .ok(),
+            ));
             app.manage(hotkey::HotkeyState::default());
             app.manage(item_watch::ItemState::default());
             app.manage(trade::TradeState::new(app.path().app_cache_dir()?));
@@ -82,6 +89,7 @@ pub fn run() {
             trade::price_search,
             trade::currency_price,
             trade::is_exchange_item,
+            history::history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

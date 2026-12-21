@@ -1,0 +1,51 @@
+// Demo data for previewing the UI in a plain browser (`vite dev`, then open `/?demo&page=tree`).
+// Only active outside Tauri, so the real app never shows it.
+import type { LogStatus } from './backend'
+
+export const isDemo = () =>
+  new URLSearchParams(location.search).has('demo') && !('__TAURI_INTERNALS__' in window)
+
+const at = (minutesAgo: number) => {
+  const d = new Date(Date.now() - minutesAgo * 60_000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+export function demoStatus(): LogStatus {
+  return {
+    path: 'C:\\demo\\Client.txt',
+    auto_detected: true,
+    exists: true,
+    error: null,
+    session: {
+      started_at: at(60),
+      last_seen: at(0),
+      character: { name: 'Demo_Exile', class: 'Duelist', level: 12 },
+      area: { name: 'The Grelwood', level: 9, id: 'G1_5', act: 1, entered_at: at(4) },
+      deaths: 1,
+      death_log: [{ at: at(20), area: 'Clearfell', area_level: 3, character_level: 6 }],
+      acts: [{ act: 1, first_entered: at(55), character_level_at_entry: 1, seconds: 2900 }],
+      active_stay: { act: 1, since: at(4) },
+      passives: [
+        { id: 'attack_speed25', name: 'Attack Damage', at: at(30) },
+        { id: 'projectiles18', name: 'Projectile Damage', at: at(15) },
+        { id: 'strength37', name: 'Attribute', at: at(10) },
+      ],
+      whispers: [],
+      afk: false,
+      game_focused: true,
+      recent: [],
+    },
+  }
+}
+
+/** A small Duelist plan through the demo passives, used when no plan is saved. */
+export const DEMO_PLAN = {
+  version: '1.0.0',
+  classIndex: 3,
+  allocated: [
+    '10364', '10909', '16489', '17248', '21280', '21746', '24647', '28050', '28556',
+    '29517', '32701', '42500', '43691', '48401', '50986', '53960', '55342', '56045',
+    '59881', '59915', '60505', '61196', '61312', '65009', '7741', '8975',
+  ],
+}

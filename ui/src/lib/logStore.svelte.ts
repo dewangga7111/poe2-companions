@@ -1,5 +1,6 @@
 // Shared, live view of the Client.txt watcher. Subscribes to backend pushes once.
 import { logStatus, onLogStatus, setLogPath, type LogEvent, type LogStatus } from './backend'
+import { demoStatus, isDemo } from './demo'
 
 export const log = $state<{ status: LogStatus | null; error: string | null }>({
   status: null,
@@ -11,6 +12,10 @@ let started = false
 export function startLogStore() {
   if (started) return
   started = true
+  if (isDemo()) {
+    log.status = demoStatus()
+    return
+  }
   onLogStatus((s) => (log.status = s)).catch((e) => (log.error = String(e)))
   logStatus()
     .then((s) => (log.status = s))

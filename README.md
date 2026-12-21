@@ -18,6 +18,7 @@ npm run tauri dev           # jalankan app (hot reload frontend)
 npm run tauri build         # build installer NSIS ke target/release/bundle/
 
 npm run check               # type check frontend
+npm run dev                 # frontend saja di browser; buka /?demo&page=tree untuk data demo
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace      # butuh ui/dist: jalankan `npm run build` dulu
@@ -27,20 +28,23 @@ cargo test --workspace      # butuh ui/dist: jalankan `npm run build` dulu
 
 ```
 Cargo.toml        workspace Rust
-src-tauri/        app Tauri (command, window, config)
+crates/poe-log/   baca & parse Client.txt (event, sesi, whisper trade)
+src-tauri/        app Tauri (window, tray, log watcher, notifikasi, settings)
 ui/               frontend Svelte + TypeScript + Vite
+ui/public/tree/   data passive tree resmi GGG per versi
+scripts/          script bantu (download data tree)
 prototype/        eksperimen, contoh: tree-viewer.html
 ```
 
-## Prototype skill tree
+## Data skill tree
+
+Data tree resmi GGG ada di `ui/public/tree/<versi>/data.json`
+(sumber: https://github.com/grindinggear/poe2-skilltree-export).
 
 ```bash
-npm run tree-data           # buat prototype/tree-data.js dari data/1.0.0/data.json
-start prototype/tree-viewer.html
+npm run tree-update -- 1.0.0   # download versi lain dari repo GGG
+npm run tree-data              # buat prototype/tree-data.js untuk prototype/tree-viewer.html
 ```
-
-Data tree diambil dari repo resmi GGG:
-https://github.com/grindinggear/poe2-skilltree-export
 
 ## Catatan ToS
 

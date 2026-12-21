@@ -1,0 +1,222 @@
+// Canvas 2D renderer for the passive tree.
+import type { Edge, TreeModel, TreeNode } from './model'
+
+export type View = {
+  /** CSS pixels per tree unit. */
+  scale: number
+  ox: number
+  oy: number
+  width: number
+  height: number
+  dpr: number
+}
+
+export type Highlight = {
+  allocated: ReadonlySet<string>
+  preview: ReadonlySet<string>
+  matches: ReadonlySet<string>
+  /** Nodes the game log says the character has taken. */
+  fromLog: ReadonlySet<string>
+  hover: TreeNode | null
+  showAscendancy: boolean
+}
+
+const COLOR = {
+  bg: '#0b0a09',
+  edge: '#3b342b',
+  edgePreview: '#7fd07f',
+  edgeAlloc: '#e9cf7a',
+  normal: '#8a7f6c',
+  notable: '#d4a94a',
+  keystone: '#e2643c',
+  jewel: '#4fb3c9',
+  mastery: '#5d564a',
+  start: '#c9b48a',
+  ascStart: '#b48ae0',
+  ascendancy: '#7a5aa0',
+  allocated: '#f6e7b0',
+  preview: '#9be59b',
+  match: '#3ee0ff',
+  log: '#52d1a0',
+}
+
+export const toScreen = (v: View, x: number, y: number): [number, number] => [
+  x * v.scale + v.ox,
+  y * v.scale + v.oy,
+]
+
+export const toTree = (v: View, sx: number, sy: number): [number, number] => [
+  (sx - v.ox) / v.scale,
+  (sy - v.oy) / v.scale,
+]
+
+export const visible = (n: TreeNode, h: Pick<Highlight, 'showAscendancy'>) =>
+  h.showAscendancy || !n.ascendancyId
+
+function edgePath(ctx: CanvasRenderingContext2D, v: View, e: Edge) {
+  const [ax, ay] = toScreen(v, e.a.x, e.a.y)
+  const [bx, by] = toScreen(v, e.b.x, e.b.y)
+  ctx.moveTo(ax, ay)
+  if (!e.arc) {
+    ctx.lineTo(bx, by)
+    return
+  }
+  const [cx, cy] = toScreen(v, e.arc.x, e.arc.y)
+  const r = Math.hypot(ax - cx, ay - cy)
+  const start = Math.atan2(ay - cy, ax - cx)
+  let d = Math.atan2(by - cy, bx - cx) - start
+  // take the short way round the orbit
+  while (d > Math.PI) d -= 2 * Math.PI
+  while (d < -Math.PI) d += 2 * Math.PI
+  ctx.arc(cx, cy, r, start, start + d, d < 0)
+}
+
+export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h: Highlight) {
+  ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0)
+  ctx.fillStyle = COLOR.bg
+  ctx.fillRect(0, 0, v.width, v.height)
+
+  const lineWidth = Math.max(1, 14 * v.scale)
+  const base: Edge[] = []
+  const preview: Edge[] = []
+  const alloc: Edge[] = []
+  for (const e of model.edges) {
+    if (!visible(e.a, h) || !visible(e.b, h)) continue
+    const ia = h.allocated.has(e.a.key)
+    const ib = h.allocated.has(e.b.key)
+    if (ia && ib) alloc.push(e)
+    else if ((ia || h.preview.has(e.a.key)) && (ib || h.preview.has(e.b.key))) preview.push(e)
+    else base.push(e)
+  }
+  const stroke = (list: Edge[], color: string, width: number) => {
+    if (list.length === 0) return
+    ctx.beginPath()
+    for (const e of list) edgePath(ctx, v, e)
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  stroke(base, COLOR.edge, lineWidth)
+  stroke(preview, COLOR.edgePreview, lineWidth * 1.4)
+  stroke(alloc, COLOR.edgeAlloc, lineWidth * 1.6)
+
+  for (const n of model.nodes.values()) {
+    if (!visible(n, h)) continue
+    const [x, y] = toScreen(v, n.x, n.y)
+    const r = Math.max(1.5, n.r * v.scale)
+    if (x < -r - 20 || y < -r - 20 || x > v.width + r + 20 || y > v.height + r + 20) continue
+
+    let fill: string =
+      n.ascendancyId && n.kind !== 'ascStart' ? COLOR.ascendancy : COLOR[n.kind]
+    if (h.allocated.has(n.key)) fill = COLOR.allocated
+    else if (h.preview.has(n.key)) fill = COLOR.preview
+
+    ctx.beginPath()
+    if (n.kind === 'jewel') {
+      ctx.moveTo(x, y - r)
+      ctx.lineTo(x + r, y)
+      ctx.lineTo(x, y + r)
+      ctx.lineTo(x - r, y)
+      ctx.closePath()
+    } else {
+      ctx.arc(x, y, r, 0, Math.PI * 2)
+    }
+    ctx.globalAlpha = n.kind === 'mastery' && !h.allocated.has(n.key) ? 0.5 : 1
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.globalAlpha = 1
+    if (n.kind === 'keystone' || n.kind === 'notable' || n.kind === 'start') {
+      ctx.lineWidth = Math.max(1, 5 * v.scale)
+      ctx.strokeStyle = '#000'
+      ctx.stroke()
+    }
+
+    const ring = (color: string, gap: number, width: number) => {
+      ctx.beginPath()
+      ctx.arc(x, y, r + gap, 0, Math.PI * 2)
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.stroke()
+    }
+    if (h.fromLog.has(n.key)) ring(COLOR.log, Math.max(2, 10 * v.scale), 2)
+    if (h.matches.has(n.key)) ring(COLOR.match, Math.max(4, 22 * v.scale), 2)
+    if (n === h.hover) ring('#fff', 3, 2)
+  }
+
+  drawLabels(ctx, model, v, h)
+}
+
+function drawLabels(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h: Highlight) {
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#e8dcc4'
+  for (const n of model.nodes.values()) {
+    if (!visible(n, h)) continue
+    const big = n.kind === 'start' || n.kind === 'ascStart'
+    const show =
+      big || (n.kind === 'keystone' && v.scale > 0.05) || (n.kind === 'notable' && v.scale > 0.16)
+    if (!show) continue
+    const [x, y] = toScreen(v, n.x, n.y)
+    if (x < 0 || y < 0 || x > v.width || y > v.height) continue
+    ctx.font = big ? '600 12px Segoe UI' : '11px Segoe UI'
+    if (n.kind === 'start') {
+      // class starts sit close together: push the label outward from the centre
+      const len = Math.hypot(n.x, n.y) || 1
+      const push = Math.max(40, n.r * v.scale + 30)
+      ctx.fillText(model.startLabel(n), x + (n.x / len) * push, y + (n.y / len) * push + 4)
+    } else {
+      ctx.fillText(n.name, x, y - Math.max(8, n.r * v.scale + 6))
+    }
+  }
+}
+
+/** Node under a screen point, or null. */
+export function pick(
+  model: TreeModel,
+  v: View,
+  h: Pick<Highlight, 'showAscendancy'>,
+  sx: number,
+  sy: number,
+): TreeNode | null {
+  let best: TreeNode | null = null
+  let bestDist = Infinity
+  for (const n of model.nodes.values()) {
+    if (!visible(n, h)) continue
+    const [x, y] = toScreen(v, n.x, n.y)
+    const d = Math.hypot(x - sx, y - sy)
+    if (d < Math.max(6, n.r * v.scale) && d < bestDist) {
+      best = n
+      bestDist = d
+    }
+  }
+  return best
+}
+
+/** View that fits all visible nodes into the given box. */
+export function fitView(
+  model: TreeModel,
+  h: Pick<Highlight, 'showAscendancy'>,
+  width: number,
+  height: number,
+  dpr: number,
+): View {
+  let x0 = Infinity
+  let y0 = Infinity
+  let x1 = -Infinity
+  let y1 = -Infinity
+  for (const n of model.nodes.values()) {
+    if (!visible(n, h)) continue
+    x0 = Math.min(x0, n.x)
+    y0 = Math.min(y0, n.y)
+    x1 = Math.max(x1, n.x)
+    y1 = Math.max(y1, n.y)
+  }
+  const scale = Math.min(width / (x1 - x0), height / (y1 - y0)) * 0.95
+  return {
+    scale,
+    ox: width / 2 - ((x0 + x1) / 2) * scale,
+    oy: height / 2 - ((y0 + y1) / 2) * scale,
+    width,
+    height,
+    dpr,
+  }
+}

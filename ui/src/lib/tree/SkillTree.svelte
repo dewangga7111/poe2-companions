@@ -1,0 +1,516 @@
+<script lang="ts">
+  import { onDestroy, onMount } from 'svelte'
+  import { DEMO_PLAN, isDemo } from '../demo'
+  import { log } from '../logStore.svelte'
+  import { TREE_VERSION, TreeModel, type TreeNode } from './model'
+  import { draw, fitView, pick, toTree, type View } from './render'
+
+  const STORAGE_KEY = 'poe2c.tree.plan'
+
+  let model = $state.raw<TreeModel | null>(null)
+  let loadError = $state<string | null>(null)
+
+  let classIndex = $state(-1)
+  let allocated = $state.raw<Set<string>>(new Set())
+  let showAscendancy = $state(false)
+  let query = $state('')
+  let hover = $state.raw<TreeNode | null>(null)
+  let preview = $state.raw<Set<string>>(new Set())
+  let view = $state.raw<View | null>(null)
+  let tip = $state<{ x: number; y: number } | null>(null)
+
+  let wrap = $state<HTMLDivElement>()!
+  let canvas = $state<HTMLCanvasElement>()!
+
+  const start = $derived(model && classIndex >= 0 ? (model.startFor(classIndex) ?? null) : null)
+  const matches = $derived(model ? model.search(query) : new Set<string>())
+  const planned = $derived(new Set([...allocated].filter((k) => k !== start?.key)))
+
+  // ---- tracking: passives the game log says were taken ----
+  const fromLog = $derived.by(() => {
+    const keys = new Set<string>()
+    if (!model) return keys
+    for (const p of log.status?.session.passives ?? []) {
+      const n = model.byId.get(p.id)
+      if (n) keys.add(n.key)
+    }
+    return keys
+  })
+  const logClass = $derived.by(() => {
+    const c = log.status?.session.character
+    return c && model ? (model.classIndexByName(c.class) ?? null) : null
+  })
+  const progress = $derived.by(() => {
+    if (!model) return null
+    const done = [...planned].filter((k) => fromLog.has(k))
+    const offPlan = [...fromLog].filter((k) => !planned.has(k))
+    const reached = new Set([...fromLog, ...(start ? [start.key] : [])])
+    const next = [...planned].filter(
+      (k) => !fromLog.has(k) && [...(model!.nodes.get(k)?.adj ?? [])].some((nb) => reached.has(nb)),
+    )
+    const node = (k: string) => model!.nodes.get(k)!
+    return { done: done.length, offPlan: offPlan.map(node), next: next.map(node) }
+  })
+  const summary = $derived(model ? model.statSummary(planned) : [])
+
+  // ---- persistence ----
+  function save() {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ version: TREE_VERSION, classIndex, allocated: [...allocated] }),
+    )
+  }
+
+  function restore(m: TreeModel) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+      const saved = stored ?? (isDemo() ? DEMO_PLAN : null)
+      if (saved?.version !== TREE_VERSION) return
+      classIndex = saved.classIndex ?? -1
+      allocated = new Set((saved.allocated as string[]).filter((k) => m.nodes.has(k)))
+    } catch {
+      // ignore a broken saved plan
+    }
+  }
+
+  // ---- actions ----
+  function chooseClass(index: number) {
+    if (!model) return
+    classIndex = index
+    const s = model.startFor(index)
+    allocated = s ? new Set([s.key]) : new Set()
+    preview = new Set()
+    save()
+    if (s) centerOn(s, 0.12)
+  }
+
+  function reset() {
+    allocated = start ? new Set([start.key]) : new Set()
+    save()
+  }
+
+  function toggle(n: TreeNode) {
+    if (!model || !start) return
+    if (allocated.has(n.key)) {
+      allocated = model.withoutNode(allocated, start, n.key)
+    } else {
+      const path = model.pathTo(allocated, start, n)
+      if (path.length === 0) return
+      allocated = new Set([...allocated, ...path])
+    }
+    preview = new Set()
+    save()
+  }
+
+  function centerOn(n: TreeNode, scale?: number) {
+    if (!view) return
+    const s = scale ?? view.scale
+    view = { ...view, scale: s, ox: view.width / 2 - n.x * s, oy: view.height / 2 - n.y * s }
+  }
+
+  function fit() {
+    if (!model || !view) return
+    view = fitView(model, { showAscendancy }, view.width, view.height, view.dpr)
+  }
+
+  // ---- canvas plumbing ----
+  $effect(() => {
+    // redraw whenever anything drawn changes; Svelte batches these updates already
+    const state = { allocated, preview, matches, fromLog, hover, showAscendancy }
+    const v = view
+    const m = model
+    if (!m || !v || !canvas) return
+    const ctx = canvas.getContext('2d')
+    if (ctx) draw(ctx, m, v, state)
+  })
+
+  let observer: ResizeObserver | null = null
+  function resize() {
+    const rect = wrap.getBoundingClientRect()
+    const dpr = window.devicePixelRatio || 1
+    canvas.width = Math.round(rect.width * dpr)
+    canvas.height = Math.round(rect.height * dpr)
+    canvas.style.width = `${rect.width}px`
+    canvas.style.height = `${rect.height}px`
+    if (!view && model) view = fitView(model, { showAscendancy }, rect.width, rect.height, dpr)
+    else if (view) view = { ...view, width: rect.width, height: rect.height, dpr }
+  }
+
+  let drag: { x: number; y: number; ox: number; oy: number; moved: boolean } | null = null
+
+  function onPointerDown(e: PointerEvent) {
+    if (!view) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = { x: e.clientX, y: e.clientY, ox: view.ox, oy: view.oy, moved: false }
+  }
+
+  function localPoint(e: MouseEvent): [number, number] {
+    const r = canvas.getBoundingClientRect()
+    return [e.clientX - r.left, e.clientY - r.top]
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    if (!model || !view) return
+    if (drag) {
+      const dx = e.clientX - drag.x
+      const dy = e.clientY - drag.y
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true
+      if (drag.moved) {
+        view = { ...view, ox: drag.ox + dx, oy: drag.oy + dy }
+        tip = null
+        return
+      }
+    }
+    const [x, y] = localPoint(e)
+    const n = pick(model, view, { showAscendancy }, x, y)
+    if (n !== hover) {
+      hover = n
+      preview = n && start ? new Set(model.pathTo(allocated, start, n)) : new Set()
+    }
+    tip = n ? { x, y } : null
+  }
+
+  function onPointerUp(e: PointerEvent) {
+    if (drag && !drag.moved && hover) toggle(hover)
+    drag = null
+    canvas.releasePointerCapture(e.pointerId)
+  }
+
+  function onWheel(e: WheelEvent) {
+    if (!view) return
+    e.preventDefault()
+    const [x, y] = localPoint(e)
+    const [tx, ty] = toTree(view, x, y)
+    const scale = Math.min(1.2, Math.max(0.008, view.scale * Math.exp(-e.deltaY * 0.0015)))
+    view = { ...view, scale, ox: x - tx * scale, oy: y - ty * scale }
+  }
+
+  onMount(async () => {
+    try {
+      const m = await TreeModel.load()
+      restore(m)
+      model = m
+      observer = new ResizeObserver(resize)
+      observer.observe(wrap)
+    } catch (e) {
+      loadError = String(e)
+    }
+  })
+
+  onDestroy(() => {
+    observer?.disconnect()
+  })
+
+  function kindLabel(n: TreeNode) {
+    if (n.ascendancyId) return 'Ascendancy'
+    if (n.isAttribute) return 'Attribute'
+    return {
+      normal: 'Passive',
+      notable: 'Notable',
+      keystone: 'Keystone',
+      jewel: 'Jewel socket',
+      mastery: 'Mastery',
+      start: 'Class start',
+      ascStart: 'Ascendancy',
+    }[n.kind]
+  }
+</script>
+
+{#if loadError}
+  <section class="card"><p class="danger">Gagal memuat data tree: {loadError}</p></section>
+{:else}
+  <div class="layout">
+    <div class="main">
+      <div class="bar">
+        <select value={classIndex} onchange={(e) => chooseClass(+e.currentTarget.value)}>
+          <option value={-1}>— Pilih class —</option>
+          {#each model?.classes ?? [] as c (c.index)}
+            <option value={c.index}>{c.name}</option>
+          {/each}
+        </select>
+        {#if logClass !== null && logClass !== classIndex}
+          <button onclick={() => chooseClass(logClass!)}>
+            Pakai class dari log ({model?.classes[logClass].name})
+          </button>
+        {/if}
+        <input bind:value={query} placeholder="Cari node / stat..." />
+        {#if query.trim().length >= 2}<span class="muted">{matches.size} cocok</span>{/if}
+        <label class="muted">
+          <input type="checkbox" bind:checked={showAscendancy} onchange={fit} /> Ascendancy
+        </label>
+        <button onclick={fit}>Fit</button>
+        <button onclick={reset} disabled={!start}>Reset</button>
+      </div>
+
+      <div class="canvas" bind:this={wrap}>
+        <canvas
+          bind:this={canvas}
+          onpointerdown={onPointerDown}
+          onpointermove={onPointerMove}
+          onpointerup={onPointerUp}
+          onpointerleave={() => {
+            hover = null
+            preview = new Set()
+            tip = null
+          }}
+          onwheel={onWheel}
+        ></canvas>
+        {#if !model}<p class="loading muted">Memuat data tree {TREE_VERSION}...</p>{/if}
+        {#if tip && hover}
+          <div class="tip" style:left="{tip.x + 16}px" style:top="{tip.y + 16}px">
+            <div class="name">{hover.kind === 'start' ? model?.startLabel(hover) : hover.name}</div>
+            <div class="kind">{kindLabel(hover)}</div>
+            {#if hover.isAttribute}
+              <div class="stats">+5 Strength / Dexterity / Intelligence (pilih satu)</div>
+            {:else if hover.stats.length}
+              <div class="stats">{hover.stats.join('\n')}</div>
+            {/if}
+            {#if hover.flavour}<div class="flavour">{hover.flavour}</div>{/if}
+            {#if fromLog.has(hover.key)}<div class="logged">Sudah diambil (log)</div>{/if}
+            {#if preview.size}
+              <div class="hint">Klik: +{preview.size} poin</div>
+            {:else if allocated.has(hover.key) && hover !== start}
+              <div class="hint">Klik: lepas node</div>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    </div>
+
+    <aside>
+      <section>
+        <h3>Rencana</h3>
+        {#if start}
+          <p><b class="gold">{planned.size}</b> poin · {model?.classes[classIndex]?.name}</p>
+        {:else}
+          <p class="muted">Pilih class, lalu klik node untuk menyusun rencana.</p>
+        {/if}
+      </section>
+
+      <section>
+        <h3>Progress karakter (log)</h3>
+        {#if fromLog.size === 0}
+          <p class="muted">Belum ada passive tercatat di log.</p>
+        {:else if progress}
+          <p>
+            <span class="logdot"></span>{fromLog.size} node tercatat diambil.
+            {#if planned.size}Sesuai rencana: <b>{progress.done}/{planned.size}</b>{/if}
+          </p>
+          {#if planned.size && progress.next.length}
+            <h4>Bisa diambil berikutnya</h4>
+            <ul>
+              {#each progress.next.slice(0, 8) as n (n.key)}
+                <li><button class="link" onclick={() => centerOn(n, 0.25)}>{n.name}</button></li>
+              {/each}
+            </ul>
+          {/if}
+          {#if planned.size && progress.offPlan.length}
+            <h4>Di luar rencana ({progress.offPlan.length})</h4>
+            <ul>
+              {#each progress.offPlan.slice(0, 8) as n (n.key)}
+                <li><button class="link" onclick={() => centerOn(n, 0.25)}>{n.name}</button></li>
+              {/each}
+            </ul>
+          {/if}
+          <p class="muted small">Log hanya mencatat perubahan sejak log terbaru, jadi daftar ini bisa belum lengkap.</p>
+        {/if}
+      </section>
+
+      <section>
+        <h3>Ringkasan stat rencana</h3>
+        {#if summary.length === 0}
+          <p class="muted">-</p>
+        {:else}
+          <ul class="stats-list">
+            {#each summary as s (s.text)}
+              <li>{#if s.count > 1}<b>{s.count}×</b> {/if}{s.text}</li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    </aside>
+  </div>
+{/if}
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 12px;
+    height: calc(100vh - 150px);
+    min-height: 420px;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bar select,
+  .bar input:not([type='checkbox']) {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+  }
+
+  .bar button {
+    padding: 4px 10px;
+  }
+
+  .canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  canvas {
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+  }
+
+  .tip {
+    position: absolute;
+    pointer-events: none;
+    max-width: 340px;
+    background: rgba(12, 10, 8, 0.96);
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    padding: 8px 10px;
+    z-index: 2;
+  }
+
+  .tip .name {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .tip .kind {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .tip .stats {
+    margin-top: 6px;
+    color: #8fb8ff;
+    white-space: pre-line;
+  }
+
+  .tip .flavour {
+    margin-top: 6px;
+    color: #b58a4c;
+    font-style: italic;
+  }
+
+  .tip .logged {
+    margin-top: 6px;
+    color: #52d1a0;
+  }
+
+  .tip .hint {
+    margin-top: 6px;
+    color: var(--ok);
+  }
+
+  aside {
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+  }
+
+  aside section + section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #221d17;
+  }
+
+  aside h3 {
+    font-size: 13px;
+  }
+
+  aside h4 {
+    margin: 10px 0 4px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  aside p {
+    margin: 4px 0;
+  }
+
+  aside ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+
+  .stats-list li {
+    margin-bottom: 2px;
+  }
+
+  .link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .link:hover {
+    color: var(--gold);
+  }
+
+  .logdot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 6px;
+    border: 2px solid #52d1a0;
+    border-radius: 50%;
+  }
+
+  .gold {
+    color: var(--gold);
+  }
+
+  .muted {
+    color: var(--muted);
+  }
+
+  .small {
+    font-size: 12px;
+  }
+
+  .danger {
+    color: var(--danger);
+  }
+</style>

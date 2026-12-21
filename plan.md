@@ -184,10 +184,19 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - Chat: prefix `#` global, `$` trade, `%` party, `&` guild, `@From` / `@To` whisper.
 
 ### Fase 2 — Skill tree
-- [ ] `poe-tree`: load `data.json`, bangun graph, pathing BFS.
-- [ ] Renderer tree di Tauri (port dari prototype), pakai aset gambar resmi.
-- [ ] Alokasi node, penghitung poin, search.
+- [x] Model tree di frontend (`ui/src/lib/tree/model.ts`): load `data.json`, graph, pathing BFS,
+      search, ringkasan stat. Crate Rust `poe-tree` baru dibuat saat dibutuhkan backend
+      (decode PoB2 code, snapshot OAuth).
+- [x] Halaman Skill Tree (port dari prototype, Canvas 2D): pan/zoom, tooltip, search, alokasi
+      dengan preview path, penghitung poin. Rencana disimpan di localStorage.
+- [x] Tracking dari log: node yang tercatat diambil diberi cincin hijau, tombol "Pakai class
+      dari log", progress vs rencana, saran node berikutnya, dan node di luar rencana.
+- [x] Data tree satu salinan di `ui/public/tree/<versi>/data.json`; update dengan
+      `npm run tree-update -- <tag>`.
+- [ ] Icon node dari aset gambar resmi (sekarang masih lingkaran berwarna).
+- [ ] Alokasi ascendancy dan pilihan atribut (Str/Dex/Int) per node.
 - [ ] Decode / encode PoB2 code untuk passive.
+- [ ] Rencana per level (node mana diambil di level berapa).
 
 ### Fase 3 — Price check
 - [ ] `poe-item`: parser teks item (English dulu).

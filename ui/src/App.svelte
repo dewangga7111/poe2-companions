@@ -6,6 +6,7 @@
   import Leveling from './lib/Leveling.svelte'
   import Trade from './lib/Trade.svelte'
   import NotifySettings from './lib/NotifySettings.svelte'
+  import SkillTree from './lib/tree/SkillTree.svelte'
   import { startLogStore } from './lib/logStore.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
@@ -14,14 +15,15 @@
     { id: 'dashboard', label: 'Dashboard', phase: 0, blurb: 'Ringkasan sesi dan status app.' },
     { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, waktu per act, death, dan passive dari Client.txt.' },
     { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper dan permintaan trade dari Client.txt.' },
-    { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Passive tree viewer dan planner.' },
+    { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Planner passive tree, ditandai dengan passive yang tercatat di log.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Price check item dari clipboard.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Map tracker dan profit per jam.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'OAuth, gear, dan tracking skill per level.' },
     { id: 'settings', label: 'Settings', phase: 1, blurb: 'Monitor, lokasi Client.txt, hotkey, notifikasi.' },
   ]
 
-  let active = $state('dashboard')
+  // `?page=tree` opens a page directly (dev aid for previews in a plain browser)
+  let active = $state(new URLSearchParams(location.search).get('page') ?? 'dashboard')
   let info = $state<AppInfo | null>(null)
   let error = $state<string | null>(null)
 
@@ -76,6 +78,8 @@
       <Leveling />
     {:else if active === 'trade'}
       <Trade />
+    {:else if active === 'tree'}
+      <SkillTree />
     {:else if active === 'settings'}
       <div class="stack">
         <MonitorSettings />

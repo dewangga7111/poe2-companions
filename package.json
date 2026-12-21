@@ -9,7 +9,8 @@
     "build": "npm -w ui run build",
     "check": "npm -w ui run check",
     "tauri": "tauri",
-    "tree-data": "node prototype/make-tree-data.mjs"
+    "tree-data": "node prototype/make-tree-data.mjs",
+    "tree-update": "node scripts/tree-update.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

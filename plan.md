@@ -223,7 +223,8 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [x] Pseudo stat: total elemental resistance, total life, total mana, total Str/Dex/Int.
       Kalau total menjumlah 2+ baris, total aktif dan baris-barisnya dimatikan.
 - [x] Filter item level dan quality minimum (`type_filters`).
-- [ ] Overlay kecil di atas game untuk hasil price check (sekarang di window app).
+- [~] Overlay di atas game: tidak dikerjakan (keputusan 2026-12-22). Overlay always-on-top di
+      monitor game bisa mengganggu saat main; hasil price check tetap di window app di monitor kedua.
 
 ### Fase 4 — Mapping & analitik
 - [x] Map session tracker dari `Client.txt` (`MapRun` di `poe-log`): satu run = satu instance

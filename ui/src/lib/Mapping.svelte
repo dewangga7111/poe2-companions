@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
-  import type { MapRun } from './backend'
+  import { mapLoot, setMapLoot, type MapRun } from './backend'
+  import { isDemo } from './demo'
   import { clock, duration, log, parseGameTime } from './logStore.svelte'
 
   let now = $state(Date.now())
@@ -41,6 +42,51 @@
     }
   })
 
+  // ---- loot entered per run, for profit per hour ----
+  const runKey = (started_at: string, area_id: string) => `${started_at.replace('T', ' ').slice(0, 19)}|${area_id}`
+  let loot = $state<Record<string, number>>({})
+  let lootError = $state<string | null>(null)
+
+  $effect(() => {
+    if (isDemo()) {
+      const m = log.status?.session.maps ?? []
+      loot = Object.fromEntries(m.slice(1).map((r, i) => [runKey(r.started_at, r.area_id), [4, 0, 11, 2.5][i % 4]]))
+      return
+    }
+    mapLoot()
+      .then((list) => (loot = Object.fromEntries(list.map((l) => [runKey(l.started_at, l.area_id), l.loot]))))
+      .catch((e) => (lootError = String(e)))
+  })
+
+  async function saveLoot(run: MapRun, text: string) {
+    const value = text.trim() === '' ? null : Number(text.replace(',', '.'))
+    if (value !== null && (!Number.isFinite(value) || value < 0)) return
+    const key = runKey(run.started_at, run.area_id)
+    lootError = null
+    try {
+      if (!isDemo()) await setMapLoot(run.started_at, run.area_id, value)
+      const next = { ...loot }
+      if (value === null) delete next[key]
+      else next[key] = value
+      loot = next
+    } catch (e) {
+      lootError = String(e)
+    }
+  }
+
+  const profit = $derived.by(() => {
+    const valued = (session?.maps ?? []).filter((r) => runKey(r.started_at, r.area_id) in loot)
+    if (valued.length === 0) return null
+    const total = valued.reduce((a, r) => a + loot[runKey(r.started_at, r.area_id)], 0)
+    // each run from entering to leaving for good, hideout trips included
+    const ms = valued.reduce(
+      (a, r) => a + parseGameTime(r.last_exit).getTime() - parseGameTime(r.started_at).getTime(),
+      0,
+    )
+    return { count: valued.length, total, perMap: total / valued.length, perHour: ms > 0 ? (total / ms) * 3_600_000 : null }
+  })
+  const ex = (v: number) => (v >= 100 ? v.toFixed(0) : v.toFixed(1))
+
   /** Bar length relative to the slowest run in the list. */
   const longest = $derived(Math.max(1, ...runs.map((r) => r.seconds)))
 </script>
@@ -79,6 +125,17 @@
         Map / jam dihitung dari mulai map pertama sampai keluar dari map terakhir, termasuk waktu di
         hideout.
       </p>
+      {#if profit}
+        <div class="numbers">
+          {#if profit.perHour !== null}<div><b>{ex(profit.perHour)} ex</b><span>loot / jam</span></div>{/if}
+          <div><b>{ex(profit.perMap)} ex</b><span>rata-rata per map</span></div>
+          <div><b>{ex(profit.total)} ex</b><span>total ({profit.count} map berisi nilai)</span></div>
+        </div>
+        <p class="muted small">
+          Dari nilai loot yang kamu isi per map (dalam Exalted Orb). Waktunya dari masuk map sampai
+          keluar terakhir, termasuk bolak-balik ke hideout. Biaya waystone belum dikurangi.
+        </p>
+      {/if}
     </section>
   {/if}
 
@@ -89,7 +146,7 @@
     {:else}
       <table>
         <thead>
-          <tr><th>Mulai</th><th>Map</th><th>Lvl</th><th>Waktu di dalam</th><th>Masuk</th><th>Death</th></tr>
+          <tr><th>Mulai</th><th>Map</th><th>Lvl</th><th>Waktu di dalam</th><th>Masuk</th><th>Death</th><th>Loot (ex)</th></tr>
         </thead>
         <tbody>
           {#each runs as r (r.started_at + r.area_id)}
@@ -103,15 +160,33 @@
               </td>
               <td>{r.entries}</td>
               <td class={{ danger: r.deaths > 0 }}>{r.deaths}</td>
+              <td>
+                <input
+                  class="loot"
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={loot[runKey(r.started_at, r.area_id)] ?? ''}
+                  onchange={(e) => saveLoot(r, e.currentTarget.value)}
+                  aria-label="Nilai loot dalam Exalted Orb"
+                />
+              </td>
             </tr>
           {/each}
         </tbody>
       </table>
     {/if}
+    {#if lootError}<p class="danger small">{lootError}</p>{/if}
   </section>
 </div>
 
 <style>
+  .loot {
+    width: 64px;
+    padding: 1px 4px;
+    font-size: 12px;
+  }
+
   .stack {
     display: grid;
     gap: 12px;

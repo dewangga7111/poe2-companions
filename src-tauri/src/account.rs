@@ -22,7 +22,11 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{trade::blocking, window::AppState};
+use crate::{
+    history::{CharacterSnapshot, HistoryState, SkillSetup},
+    trade::blocking,
+    window::AppState,
+};
 
 const AUTHORIZE_URL: &str = "https://www.pathofexile.com/oauth/authorize";
 const TOKEN_URL: &str = "https://www.pathofexile.com/oauth/token";
@@ -418,15 +422,69 @@ pub async fn account_characters(app: AppHandle) -> Result<Value, String> {
     .await
 }
 
+/// Skills (with their supports) and allocated passives of an API character.
+fn snapshot_of(character: &Value, taken_at: String) -> Option<CharacterSnapshot> {
+    let level = u32::try_from(character.get("level")?.as_u64()?).ok()?;
+    let name_of = |item: &Value| {
+        item.get("typeLine")
+            .or_else(|| item.get("baseType"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let skills = character
+        .get("skills")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .map(|gem| SkillSetup {
+                    name: name_of(gem),
+                    supports: gem
+                        .get("socketedItems")
+                        .and_then(Value::as_array)
+                        .map(|s| s.iter().map(name_of).collect())
+                        .unwrap_or_default(),
+                })
+                .filter(|s| !s.name.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    let passives = character
+        .pointer("/passives/hashes")
+        .and_then(Value::as_array)
+        .map(|h| {
+            h.iter()
+                .filter_map(|v| v.as_u64().and_then(|n| u32::try_from(n).ok()))
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(CharacterSnapshot {
+        level,
+        taken_at,
+        skills,
+        passives,
+    })
+}
+
 /// `GET /character/poe2/<name>`: equipment, skills and passives of one character.
+/// Each look is also kept as the snapshot for the character's level.
 #[tauri::command]
 pub async fn account_character(app: AppHandle, name: String) -> Result<Value, String> {
     blocking(move || {
         let v = api_get(&app, &format!("/character/poe2/{}", encode(&name)))?;
-        v.get("character")
+        let character = v
+            .get("character")
             .filter(|c| !c.is_null())
             .cloned()
-            .ok_or_else(|| "Karakter tidak ditemukan.".into())
+            .ok_or("Karakter tidak ditemukan.")?;
+        let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+        if let (Some(h), Some(snap)) =
+            (&app.state::<HistoryState>().0, snapshot_of(&character, now))
+            && let Err(e) = h.save_snapshot(&name, &snap)
+        {
+            eprintln!("snapshot {name}: {e}");
+        }
+        Ok(character)
     })
     .await
 }
@@ -501,5 +559,28 @@ mod tests {
                 env!("CARGO_PKG_VERSION")
             )
         );
+    }
+
+    #[test]
+    fn snapshot_reads_skills_supports_and_passives() {
+        let character = serde_json::json!({
+            "name": "Hero",
+            "level": 31,
+            "skills": [
+                { "typeLine": "Falling Thunder", "socketedItems": [
+                    { "typeLine": "Martial Tempo" }, { "baseType": "Fist of War" }
+                ] },
+                { "baseType": "Herald of Ice" },
+                { "nothing": true }
+            ],
+            "passives": { "hashes": [10364, 59915] }
+        });
+        let s = snapshot_of(&character, "2026-12-14 10:00:00".into()).unwrap();
+        assert_eq!(s.level, 31);
+        assert_eq!(s.skills.len(), 2);
+        assert_eq!(s.skills[0].supports, ["Martial Tempo", "Fist of War"]);
+        assert_eq!(s.skills[1].name, "Herald of Ice");
+        assert_eq!(s.passives, [10364, 59915]);
+        assert!(snapshot_of(&serde_json::json!({}), String::new()).is_none());
     }
 }

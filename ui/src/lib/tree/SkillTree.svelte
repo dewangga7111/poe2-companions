@@ -6,11 +6,12 @@
   import PobImport, { type ImportResult } from './PobImport.svelte'
   import { treeCompare } from './compare.svelte'
   import { exportPobCode } from './pob'
-  import { draw, fitView, pick, toTree, type Attr, type View } from './render'
+  import { draw, fitView, loadIcons, pick, toTree, type Attr, type Icons, type View } from './render'
 
   const STORAGE_KEY = 'poe2c.tree.plan'
 
   let model = $state.raw<TreeModel | null>(null)
+  let icons = $state.raw<Icons | null>(null)
   let loadError = $state<string | null>(null)
 
   let classIndex = $state(-1)
@@ -265,7 +266,7 @@
   // ---- canvas plumbing ----
   $effect(() => {
     // redraw whenever anything drawn changes; Svelte batches these updates already
-    const state = { allocated, preview, matches, fromLog, hover, showAscendancy, attributes }
+    const state = { allocated, preview, matches, fromLog, hover, showAscendancy, attributes, icons }
     const v = view
     const m = model
     if (!m || !v || !canvas) return
@@ -336,11 +337,19 @@
 
   onMount(async () => {
     try {
+      // icons arrive later; the tree draws without them meanwhile
+      loadIcons(TREE_VERSION).then((i) => (icons = i))
       const m = await TreeModel.load()
       restore(m)
       model = m
       observer = new ResizeObserver(resize)
       observer.observe(wrap)
+      // `?zoom=0.4` opens zoomed in on the class start (dev aid for previews)
+      const zoom = Number(new URLSearchParams(location.search).get('zoom'))
+      if (zoom > 0 && start) {
+        resize()
+        centerOn(start, zoom)
+      }
     } catch (e) {
       loadError = String(e)
     }

@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS act_times (
     seconds INTEGER NOT NULL,
     PRIMARY KEY (character, act, first_entered)
 );
+-- skills and passives of an account character, the newest look at each level
+CREATE TABLE IF NOT EXISTS character_snapshots (
+    character TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    taken_at TEXT NOT NULL,
+    skills TEXT NOT NULL,
+    passives TEXT NOT NULL,
+    PRIMARY KEY (character, level)
+);
 -- minutes (YYYY-MM-DD HH:MM) in which the log wrote anything
 CREATE TABLE IF NOT EXISTS activity (
     minute TEXT PRIMARY KEY
@@ -126,6 +135,34 @@ impl PassiveRow {
     }
 }
 
+/// A skill gem with the support gems socketed in it.
+#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
+pub struct SkillSetup {
+    pub name: String,
+    pub supports: Vec<String>,
+}
+
+/// Skills and passive tree of an account character at one level.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CharacterSnapshot {
+    pub level: u32,
+    /// `YYYY-MM-DD HH:MM:SS`, local time.
+    pub taken_at: String,
+    pub skills: Vec<SkillSetup>,
+    /// Allocated node hashes.
+    pub passives: Vec<u32>,
+}
+
+/// Loot value entered for one map run.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct MapLoot {
+    /// `YYYY-MM-DD HH:MM:SS`, as stored.
+    pub started_at: String,
+    pub area_id: String,
+    /// Exalted orbs.
+    pub loot: f64,
+}
+
 /// Personal best for one act.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ActBest {
@@ -161,6 +198,20 @@ impl History {
 
     fn with(conn: Connection) -> rusqlite::Result<Self> {
         conn.execute_batch(SCHEMA)?;
+        // columns added after the first release
+        let has = |table: &str, column: &str| -> rusqlite::Result<bool> {
+            let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+            let names = stmt.query_map([], |r| r.get::<_, String>(1))?;
+            for n in names {
+                if n? == column {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        };
+        if !has("map_runs", "loot")? {
+            conn.execute_batch("ALTER TABLE map_runs ADD COLUMN loot REAL")?;
+        }
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -346,6 +397,77 @@ impl History {
         Ok(out)
     }
 
+    /// Keep the latest look at a character for its current level.
+    pub fn save_snapshot(&self, character: &str, s: &CharacterSnapshot) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "INSERT INTO character_snapshots (character, level, taken_at, skills, passives)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (character, level) DO UPDATE SET
+                 taken_at = excluded.taken_at, skills = excluded.skills, passives = excluded.passives",
+            params![
+                character,
+                s.level,
+                s.taken_at,
+                serde_json::to_string(&s.skills).unwrap_or_default(),
+                serde_json::to_string(&s.passives).unwrap_or_default(),
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Snapshots of one character, lowest level first.
+    pub fn snapshots(&self, character: &str) -> rusqlite::Result<Vec<CharacterSnapshot>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT level, taken_at, skills, passives FROM character_snapshots
+             WHERE character = ?1 ORDER BY level",
+        )?;
+        let rows = stmt.query_map([character], |r| {
+            let skills: String = r.get(2)?;
+            let passives: String = r.get(3)?;
+            Ok(CharacterSnapshot {
+                level: r.get(0)?,
+                taken_at: r.get(1)?,
+                skills: serde_json::from_str(&skills).unwrap_or_default(),
+                passives: serde_json::from_str(&passives).unwrap_or_default(),
+            })
+        })?;
+        rows.collect()
+    }
+
+    /// Loot value of a finished map run, in exalted orbs; `None` clears it.
+    /// Returns false when the run is not in the history (yet).
+    pub fn set_map_loot(
+        &self,
+        started_at: &str,
+        area_id: &str,
+        loot: Option<f64>,
+    ) -> rusqlite::Result<bool> {
+        let conn = self.conn.lock().unwrap();
+        let n = conn.execute(
+            "UPDATE map_runs SET loot = ?3 WHERE started_at = ?1 AND area_id = ?2",
+            params![started_at, area_id, loot],
+        )?;
+        Ok(n > 0)
+    }
+
+    /// Every run with a loot value.
+    pub fn map_loot(&self) -> rusqlite::Result<Vec<MapLoot>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT started_at, area_id, loot FROM map_runs WHERE loot IS NOT NULL ORDER BY started_at",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(MapLoot {
+                started_at: r.get(0)?,
+                area_id: r.get(1)?,
+                loot: r.get(2)?,
+            })
+        })?;
+        rows.collect()
+    }
+
     /// Fastest time per act among acts that were finished (the character went on
     /// to a later act).
     pub fn act_bests(&self) -> rusqlite::Result<Vec<ActBest>> {
@@ -413,6 +535,53 @@ pub fn history(state: State<HistoryState>, days: u32) -> Result<HistoryView, Str
         days: h.days(from, to).map_err(|e| e.to_string())?,
         totals: h.totals().map_err(|e| e.to_string())?,
     })
+}
+
+/// The session writes times as `2026-12-14T10:00:00`; the table as `2026-12-14 10:00:00`.
+fn stored_time(t: &str) -> String {
+    t.replacen('T', " ", 1).chars().take(19).collect()
+}
+
+#[tauri::command]
+pub fn set_map_loot(
+    state: State<HistoryState>,
+    started_at: String,
+    area_id: String,
+    loot: Option<f64>,
+) -> Result<(), String> {
+    let h = state
+        .0
+        .as_ref()
+        .ok_or("Database riwayat tidak bisa dibuka.")?;
+    let loot = loot.filter(|v| v.is_finite() && *v >= 0.0);
+    if h.set_map_loot(&stored_time(&started_at), &area_id, loot)
+        .map_err(|e| e.to_string())?
+    {
+        Ok(())
+    } else {
+        Err("Run ini belum tersimpan di riwayat.".into())
+    }
+}
+
+#[tauri::command]
+pub fn character_snapshots(
+    state: State<HistoryState>,
+    character: String,
+) -> Result<Vec<CharacterSnapshot>, String> {
+    let h = state
+        .0
+        .as_ref()
+        .ok_or("Database riwayat tidak bisa dibuka.")?;
+    h.snapshots(&character).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn map_loot(state: State<HistoryState>) -> Result<Vec<MapLoot>, String> {
+    let h = state
+        .0
+        .as_ref()
+        .ok_or("Database riwayat tidak bisa dibuka.")?;
+    h.map_loot().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -584,5 +753,74 @@ mod tests {
         assert_eq!(bests[0].act, 1);
         assert_eq!(bests[0].character, "Fast");
         assert_eq!(bests[0].seconds, 30 * 60);
+    }
+
+    #[test]
+    fn loot_is_set_on_finished_runs_and_survives_rereading() {
+        let h = History::in_memory().unwrap();
+        let ls = sample();
+        record_all(&h, &ls);
+        assert!(
+            h.set_map_loot("2026-12-14 10:00:11", "MapSpiderWoods", Some(12.5))
+                .unwrap()
+        );
+        assert!(
+            !h.set_map_loot("2026-12-14 10:05:01", "MapRiverside", Some(1.0))
+                .unwrap(),
+            "the run in progress is not stored yet"
+        );
+        record_all(&h, &ls);
+        let loot = h.map_loot().unwrap();
+        assert_eq!(loot.len(), 1);
+        assert_eq!(loot[0].loot, 12.5);
+
+        h.set_map_loot("2026-12-14 10:00:11", "MapSpiderWoods", None)
+            .unwrap();
+        assert!(h.map_loot().unwrap().is_empty());
+        assert_eq!(stored_time("2026-12-14T10:00:11"), "2026-12-14 10:00:11");
+    }
+
+    #[test]
+    fn old_database_gets_the_loot_column() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE map_runs (started_at TEXT NOT NULL, area_id TEXT NOT NULL, name TEXT NOT NULL,
+             area_level INTEGER NOT NULL, seconds INTEGER NOT NULL, entries INTEGER NOT NULL,
+             deaths INTEGER NOT NULL, character TEXT, PRIMARY KEY (started_at, area_id));",
+        )
+        .unwrap();
+        let h = History::with(conn).unwrap();
+        assert!(h.map_loot().unwrap().is_empty());
+    }
+
+    #[test]
+    fn snapshots_keep_the_latest_per_level() {
+        let h = History::in_memory().unwrap();
+        let snap = |level, at: &str, skill: &str| CharacterSnapshot {
+            level,
+            taken_at: at.into(),
+            skills: vec![SkillSetup {
+                name: skill.into(),
+                supports: vec!["Martial Tempo".into()],
+            }],
+            passives: vec![1, 2, 3],
+        };
+        h.save_snapshot("Hero", &snap(20, "2026-12-14 10:00:00", "Falling Thunder"))
+            .unwrap();
+        h.save_snapshot(
+            "Hero",
+            &snap(12, "2026-12-13 10:00:00", "Quarterstaff Strike"),
+        )
+        .unwrap();
+        h.save_snapshot("Hero", &snap(20, "2026-12-14 11:00:00", "Tempest Bell"))
+            .unwrap();
+        h.save_snapshot("Other", &snap(5, "2026-12-14 11:00:00", "X"))
+            .unwrap();
+
+        let got = h.snapshots("Hero").unwrap();
+        assert_eq!(got.iter().map(|s| s.level).collect::<Vec<_>>(), [12, 20]);
+        assert_eq!(got[1].skills[0].name, "Tempest Bell");
+        assert_eq!(got[1].skills[0].supports, ["Martial Tempo"]);
+        assert_eq!(got[1].passives, [1, 2, 3]);
     }
 }

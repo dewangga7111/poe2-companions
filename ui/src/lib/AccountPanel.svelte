@@ -7,11 +7,13 @@
     accountLogout,
     accountSettings,
     accountStatus,
+    characterSnapshots,
     setAccountSettings,
     type AccountSettings,
     type AccountStatus,
     type ApiCharacter,
     type ApiItem,
+    type CharacterSnapshot,
   } from './backend'
   import { isDemo } from './demo'
   import { nav } from './nav.svelte'
@@ -24,6 +26,7 @@
   let error = $state<string | null>(null)
   let characters = $state.raw<ApiCharacter[]>([])
   let detail = $state.raw<ApiCharacter | null>(null)
+  let snapshots = $state.raw<CharacterSnapshot[]>([])
 
   async function refresh() {
     status = await accountStatus()
@@ -81,7 +84,21 @@
     characters = (await accountCharacters()).sort((a, b) => b.level - a.level)
   }
 
-  const open = (name: string) => run(async () => void (detail = await accountCharacter(name)))
+  const open = (name: string) =>
+    run(async () => {
+      detail = await accountCharacter(name)
+      // opening the detail also saved a snapshot for this level
+      snapshots = await characterSnapshots(name)
+    })
+
+  function snapshotOnTree(c: ApiCharacter, s: CharacterSnapshot) {
+    treeCompare.source = {
+      label: `${c.name} (akun), level ${s.level}`,
+      keys: s.passives.map(String),
+      className: c.class,
+    }
+    nav.page = 'tree'
+  }
 
   function showOnTree(c: ApiCharacter) {
     treeCompare.source = {
@@ -168,6 +185,27 @@
             </li>
           {/each}
         </ul>
+      {/if}
+      {#if snapshots.length}
+        <h4>Snapshot per level ({snapshots.length})</h4>
+        <table>
+          <thead><tr><th>Level</th><th>Skill (support)</th><th>Diambil</th><th></th></tr></thead>
+          <tbody>
+            {#each [...snapshots].reverse() as s (s.level)}
+              <tr>
+                <td>{s.level}</td>
+                <td>
+                  {#each s.skills as k, i (i)}
+                    <div>{k.name}{#if k.supports.length}<span class="muted"> ({k.supports.join(', ')})</span>{/if}</div>
+                  {/each}
+                </td>
+                <td class="muted">{s.taken_at}</td>
+                <td><button class="link" onclick={() => snapshotOnTree(detail!, s)}>Tree</button></td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="muted small">Snapshot disimpan setiap kali detail karakter dibuka; satu per level, yang terbaru.</p>
       {/if}
       <h4>Gear</h4>
       <div class="gear">

@@ -21,7 +21,53 @@ export type Highlight = {
   showAscendancy: boolean
   /** Attribute picked on an allocated attribute node. */
   attributes?: Readonly<Record<string, Attr>>
+  /** Node icons; drawn once nodes are big enough on screen. */
+  icons?: Icons | null
 }
+
+type Frame = { x: number; y: number; w: number; h: number }
+type Atlas = { image: CanvasImageSource; frames: Map<string, Frame> }
+/** Lit icons for allocated nodes, dark ones for the rest. */
+export type Icons = { active: Atlas; inactive: Atlas }
+
+async function loadAtlas(base: string, name: string): Promise<Atlas> {
+  const meta = await fetch(`${base}/${name}.json`).then((r) => {
+    if (!r.ok) throw new Error(`${name}.json: HTTP ${r.status}`)
+    return r.json() as Promise<{ frames: Record<string, { frame: Frame }> }>
+  })
+  const image = new Image()
+  image.src = `${base}/${name}.webp`
+  await image.decode()
+  const frames = new Map<string, Frame>()
+  // keys look like `notableActive:Art/2DArt/...png`; keep the first per art path and size
+  for (const [key, f] of Object.entries(meta.frames)) {
+    const [kind, path] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
+    const size = kind.startsWith('keystone') ? 'keystone' : kind.startsWith('notable') ? 'notable' : 'normal'
+    frames.set(`${size}:${path}`, f.frame)
+    if (!frames.has(path)) frames.set(path, f.frame)
+  }
+  return { image, frames }
+}
+
+/** Icon atlases of the official export; null when they cannot be loaded (circles stay). */
+export async function loadIcons(version: string, base = '/tree'): Promise<Icons | null> {
+  try {
+    const dir = `${base}/${version}/assets`
+    const [active, inactive] = await Promise.all([loadAtlas(dir, 'skills'), loadAtlas(dir, 'skills-disabled')])
+    return { active, inactive }
+  } catch {
+    return null
+  }
+}
+
+function iconFrame(atlas: Atlas, n: TreeNode): Frame | undefined {
+  if (!n.icon) return undefined
+  const size = n.kind === 'keystone' ? 'keystone' : n.kind === 'notable' ? 'notable' : 'normal'
+  return atlas.frames.get(`${size}:${n.icon}`) ?? atlas.frames.get(n.icon)
+}
+
+/** Nodes smaller than this on screen (radius, px) stay plain circles. */
+const ICON_MIN_R = 7
 
 export type Attr = 'str' | 'dex' | 'int'
 
@@ -129,6 +175,20 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
     ctx.fillStyle = fill
     ctx.fill()
     ctx.globalAlpha = 1
+
+    // the icon sits inside the state-coloured disc, which stays visible as a rim
+    const taken = h.allocated.has(n.key)
+    const atlas = h.icons && r >= ICON_MIN_R ? (taken ? h.icons.active : h.icons.inactive) : null
+    const frame = atlas && n.kind !== 'jewel' ? iconFrame(atlas, n) : undefined
+    if (atlas && frame) {
+      const ir = r * 0.82
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(x, y, ir, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(atlas.image, frame.x, frame.y, frame.w, frame.h, x - ir, y - ir, ir * 2, ir * 2)
+      ctx.restore()
+    }
     if (n.kind === 'keystone' || n.kind === 'notable' || n.kind === 'start') {
       ctx.lineWidth = Math.max(1, 5 * v.scale)
       ctx.strokeStyle = '#000'

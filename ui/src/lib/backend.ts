@@ -427,3 +427,19 @@ export const craftPool = (base: string) => invoke<CraftFamily[]>('craft_pool', {
 /** Fastest finished time per act across characters (history.rs). */
 export type ActBest = { act: number; seconds: number; character: string }
 export const actBests = () => invoke<ActBest[]>('act_bests')
+
+/** Loot value (exalted orbs) entered for a finished map run (history.rs). */
+export type MapLoot = { started_at: string; area_id: string; loot: number }
+export const mapLoot = () => invoke<MapLoot[]>('map_loot')
+export const setMapLoot = (started_at: string, area_id: string, loot: number | null) =>
+  invoke<void>('set_map_loot', { startedAt: started_at, areaId: area_id, loot })
+
+/** Skills and passives of an account character at one level (history.rs). */
+export type CharacterSnapshot = {
+  level: number
+  taken_at: string
+  skills: { name: string; supports: string[] }[]
+  passives: number[]
+}
+export const characterSnapshots = (character: string) =>
+  invoke<CharacterSnapshot[]>('character_snapshots', { character })

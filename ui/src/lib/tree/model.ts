@@ -10,6 +10,7 @@ type RawNode = {
   name?: string
   stats?: string[]
   flavourText?: string[]
+  icon?: string
   x?: number
   y?: number
   out: string[]
@@ -50,6 +51,8 @@ export type TreeNode = {
   name: string
   stats: string[]
   flavour: string | null
+  /** Art path, the key into the icon atlas (`assets/skills.json`). */
+  icon: string | null
   x: number
   y: number
   kind: NodeKind
@@ -124,6 +127,7 @@ export class TreeModel {
         name: cleanStat(n.name ?? ''),
         stats: (n.stats ?? []).map(cleanStat),
         flavour: n.flavourText?.join(' ') ?? null,
+        icon: n.icon ?? null,
         x: n.x,
         y: n.y,
         kind,

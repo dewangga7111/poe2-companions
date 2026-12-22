@@ -194,7 +194,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       dari log", progress vs rencana, saran node berikutnya, dan node di luar rencana.
 - [x] Data tree satu salinan di `ui/public/tree/<versi>/data.json`; update dengan
       `npm run tree-update -- <tag>`.
-- [ ] Icon node dari aset gambar resmi (sekarang masih lingkaran berwarna).
+- [x] Icon node dari atlas resmi (`assets/skills*.webp` di repo export GGG, diunduh oleh
+      `npm run tree-update`): icon terang untuk node yang diambil, gelap untuk sisanya, muncul saat
+      zoom cukup dekat. Node tanpa icon di atlas tetap lingkaran berwarna.
 - [x] Alokasi ascendancy (pilih ascendancy, path dari start ascendancy, hitung x/8 poin) dan
       pilihan atribut per node (klik kanan: Str/Dex/Int), ikut tersimpan, di-import dan di-export PoB2.
 - [x] Import PoB2 code atau link pobb.in / pastebin.com sebagai rencana (pilih spec kalau
@@ -228,8 +230,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       map (id + seed sama), termasuk balik lewat portal. Waktu di dalam map tanpa hideout,
       jumlah masuk, death. Halaman Mapping: map sekarang (waktu live), ringkasan (median,
       map/jam, persen waktu di dalam map), riwayat run.
-- [ ] Profit per jam: perlu nilai loot. Log tidak mencatat item yang dipungut; opsi nanti:
-      input manual atau selisih stash lewat OAuth (Fase 5).
+- [x] Profit per jam: nilai loot diisi manual per run map (Exalted Orb, kolom `loot` di
+      `map_runs`). Halaman Mapping: loot/jam, rata-rata per map, total. Biaya waystone belum
+      dikurangi.
 - [x] Cek waystone: daftar teks mod yang dihindari (diatur sendiri, disimpan lokal). Mod
       waystone yang cocok ditandai merah di Price Check.
 - [x] Riwayat jangka panjang di SQLite (`history.sqlite` di app data): map run, level up,
@@ -249,7 +252,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       (hanya passive tree; ascendancy, gear, dan gem belum).
 - [x] Snapshot tree per level: setiap alokasi/lepas passive disimpan di SQLite
       (`passive_events`) dengan karakter dan level saat itu, lalu di-replay per level.
-- [ ] Snapshot skill gem per level: log tidak mencatat gem; perlu snapshot karakter via OAuth.
+- [x] Snapshot skill gem per level lewat OAuth: setiap detail karakter dibuka, skill + support +
+      passive disimpan per level (`character_snapshots`), bisa dibuka di Skill Tree. Log sendiri
+      tidak mencatat gem.
 - [x] Timeline per level (slider, node diambil/dilepas, buka di Skill Tree) dan riwayat respec.
 - [x] Bandingkan tree aktual dengan rencana, plus node berikutnya yang bisa diambil
       (sudah dari Fase 2, sekarang juga untuk snapshot level dan karakter akun).

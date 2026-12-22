@@ -28,7 +28,7 @@ export type Highlight = {
 }
 
 type Frame = { x: number; y: number; w: number; h: number }
-type Atlas = { image: CanvasImageSource; frames: Map<string, Frame> }
+type Atlas = { image: CanvasImageSource; url: string; width: number; height: number; frames: Map<string, Frame> }
 /** Lit icons for allocated nodes, dark ones for the rest. */
 export type Icons = { active: Atlas; inactive: Atlas }
 
@@ -38,7 +38,8 @@ async function loadAtlas(base: string, name: string): Promise<Atlas> {
     return r.json() as Promise<{ frames: Record<string, { frame: Frame }> }>
   })
   const image = new Image()
-  image.src = `${base}/${name}.webp`
+  const url = `${base}/${name}.webp`
+  image.src = url
   await image.decode()
   const frames = new Map<string, Frame>()
   // keys look like `notableActive:Art/2DArt/...png`; keep the first per art path and size
@@ -48,7 +49,7 @@ async function loadAtlas(base: string, name: string): Promise<Atlas> {
     frames.set(`${size}:${path}`, f.frame)
     if (!frames.has(path)) frames.set(path, f.frame)
   }
-  return { image, frames }
+  return { image, url, width: image.naturalWidth, height: image.naturalHeight, frames }
 }
 
 /** Icon atlases of the official export; null when they cannot be loaded (circles stay). */
@@ -62,7 +63,21 @@ export async function loadIcons(version: string, base = '/tree'): Promise<Icons 
   }
 }
 
-function iconFrame(atlas: Atlas, n: TreeNode): Frame | undefined {
+/** CSS that shows a node's icon from the atlas as a `px`-wide box, or null without one. */
+export function iconCss(atlas: Atlas, n: Pick<TreeNode, 'icon' | 'kind'>, px: number): string | null {
+  const f = iconFrame(atlas, n)
+  if (!f) return null
+  const s = px / f.w
+  return [
+    `width:${px}px`,
+    `height:${Math.round(f.h * s)}px`,
+    `background-image:url("${atlas.url}")`,
+    `background-position:${-f.x * s}px ${-f.y * s}px`,
+    `background-size:${atlas.width * s}px ${atlas.height * s}px`,
+  ].join(';')
+}
+
+function iconFrame(atlas: Pick<Atlas, 'frames'>, n: Pick<TreeNode, 'icon' | 'kind'>): Frame | undefined {
   if (!n.icon) return undefined
   const size = n.kind === 'keystone' ? 'keystone' : n.kind === 'notable' ? 'notable' : 'normal'
   return atlas.frames.get(`${size}:${n.icon}`) ?? atlas.frames.get(n.icon)

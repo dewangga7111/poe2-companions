@@ -449,7 +449,10 @@ export const characterSnapshots = (character: string) =>
 export const buildsList = () => invoke<import('./buildguide').RawBuild[]>('builds_list')
 export const buildImport = (content: string) => invoke<import('./buildguide').RawBuild>('build_import', { content })
 export const buildDelete = (file: string) => invoke<void>('build_delete', { file })
-/** Gem names by metadata path, from the RePoE data the crafting page uses. */
-export const gemNames = (ids: string[]) => invoke<Record<string, string>>('gem_names', { ids })
+/** Gem names and art URLs by metadata path, from the RePoE data the crafting page uses. */
+export type GemInfo = { name: string; icon: string | null }
+export const gemInfo = (ids: string[]) => invoke<Record<string, GemInfo>>('gem_info', { ids })
+/** Inventory art URLs of item bases by name. */
+export const baseIcons = (names: string[]) => invoke<Record<string, string>>('base_icons', { names })
 /** Opens the https link stored inside an imported build, in the default browser. */
 export const buildOpenLink = (file: string) => invoke<void>('build_open_link', { file })

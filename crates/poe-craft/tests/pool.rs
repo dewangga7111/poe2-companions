@@ -103,3 +103,17 @@ fn gem_names_come_from_base_items() {
     // gems are not craftable bases
     assert!(d.base("Charged Slash").is_none());
 }
+
+#[test]
+fn art_paths_for_gems_and_bases() {
+    let d = data();
+    assert_eq!(
+        d.art("Metadata/Items/Gems/SkillGemChargedSlash"),
+        Some("Art/2DItems/Gems/New/DuelistLightningAssaultGem.png")
+    );
+    assert_eq!(
+        d.art("Ruby Ring"),
+        Some("Art/2DItems/Rings/Basetypes/RubyRing.png")
+    );
+    assert_eq!(d.art("Metadata/Items/Gems/SupportGemMartialTempoTwo"), None);
+}

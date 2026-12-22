@@ -124,7 +124,7 @@
    ]
   },
   {
-   "id": "Metadata/Items/Gems/SkillGemWarBanner",
+   "id": "Metadata/Items/Gem/SkillGemWarBanner",
    "level_interval": [
     10,
     100
@@ -136,7 +136,7 @@
    ]
   },
   {
-   "id": "Metadata/Items/Gems/SkillGemBerserk",
+   "id": "Metadata/Items/Gem/SkillGemBerserk",
    "level_interval": [
     58,
     100

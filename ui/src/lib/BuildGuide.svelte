@@ -1,18 +1,22 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { buildDelete, buildImport, buildOpenLink, buildsList, gemNames } from './backend'
+  import { baseIcons, buildDelete, buildImport, buildOpenLink, buildsList, gemInfo, type GemInfo } from './backend'
   import { activeAt, gemFallback, parseGuide, slotLabel, sortGear, type Guide, type LevelRange } from './buildguide'
   import { craftRequest } from './craftRequest.svelte'
   import { isDemo } from './demo'
   import demoBuild from './demo-build.json'
+  import demoArt from './demo-build-art.json'
   import { log } from './logStore.svelte'
   import { nav } from './nav.svelte'
-  import { TreeModel, type TreeNode } from './tree/model'
+  import { TREE_VERSION, TreeModel, type TreeNode } from './tree/model'
+  import { iconCss, loadIcons, type Icons } from './tree/render'
   import { treePlan } from './tree/planRequest.svelte'
 
   let guides = $state.raw<Guide[]>([])
   let selected = $state('')
-  let names = $state<Record<string, string>>({})
+  let gems = $state<Record<string, GemInfo>>({})
+  let baseArt = $state<Record<string, string>>({})
+  let icons = $state.raw<Icons | null>(null)
   let namesNote = $state<string | null>(null)
   let model = $state.raw<TreeModel | null>(null)
   let error = $state<string | null>(null)
@@ -26,7 +30,9 @@
   const guide = $derived(guides.find((g) => g.file === selected) ?? guides[0] ?? null)
   const charLevel = $derived(log.status?.session.character?.level ?? null)
   const level = $derived(/^\d+$/.test(levelText.trim()) ? Number(levelText) : null)
-  const gem = (id: string) => names[id] ?? gemFallback(id)
+  const gem = (id: string) => gems[id]?.name ?? gemFallback(id)
+  const gemIcon = (id: string) => gems[id]?.icon ?? null
+  const nodeIcon = (n: TreeNode, px: number) => (icons ? iconCss(icons.active, n, px) : null)
   const on = (r: LevelRange) => level === null || activeAt(r, level)
   const rangeText = (r: LevelRange) =>
     r.from <= 1 && r.to >= 100 ? '' : r.to >= 100 ? `lvl ${r.from}+` : `lvl ${r.from}–${r.to}`
@@ -70,23 +76,35 @@
       guides = raws.map(parseGuide)
       if (select) selected = select
       else if (!guides.some((g) => g.file === selected)) selected = guides[0]?.file ?? ''
-      await loadNames()
+      await loadArt()
     } catch (e) {
       error = String(e)
     }
   }
 
-  async function loadNames() {
-    if (isDemo()) return
+  /** Gem names and art, base art; from the RePoE data the Crafting page also uses. */
+  async function loadArt() {
+    if (isDemo()) {
+      gems = demoArt.gems
+      baseArt = demoArt.bases
+      return
+    }
     const ids = new Set<string>()
-    for (const g of guides) for (const s of g.skills) [s.id, ...s.supports].forEach((i) => ids.add(i))
-    const wanted = [...ids].filter((i) => !(i in names))
-    if (wanted.length === 0) return
+    const bases = new Set<string>()
+    for (const g of guides) {
+      for (const s of g.skills) [s.id, ...s.supports].forEach((i) => ids.add(i))
+      for (const x of g.gear) if (x.base) bases.add(x.base)
+    }
+    const wantGems = [...ids].filter((i) => !(i in gems))
+    const wantBases = [...bases].filter((b) => !(b in baseArt))
+    if (wantGems.length + wantBases.length === 0) return
     try {
-      names = { ...names, ...(await gemNames(wanted)) }
+      const [g, b] = await Promise.all([gemInfo(wantGems), baseIcons(wantBases)])
+      gems = { ...gems, ...g }
+      baseArt = { ...baseArt, ...b }
       namesNote = null
     } catch {
-      namesNote = 'Nama gem diambil dari id di file; data RePoE belum bisa diunduh.'
+      namesNote = 'Nama gem diambil dari id di file dan icon tidak tampil; data RePoE belum bisa diunduh.'
     }
   }
 
@@ -158,6 +176,7 @@
 
   onMount(() => {
     load()
+    loadIcons(TREE_VERSION).then((i) => (icons = i))
     TreeModel.load()
       .then((m) => (model = m))
       .catch((e) => (error = `Data tree: ${e}`))
@@ -243,15 +262,25 @@
         <ul class="skills">
           {#each guide.skills as s, i (i)}
             <li class={{ off: !on(s) }}>
-              <div class="skill">
-                <b>{gem(s.id)}</b>
-                {#if rangeText(s)}<span class="badge">{rangeText(s)}</span>{/if}
-              </div>
-              {#if s.supports.length}
-                <div class="supports">
-                  {#each s.supports as sup, j (j)}<span class="chip">{gem(sup)}</span>{/each}
+              <div class="gem">
+                {#if gemIcon(s.id)}<img class="gem-icon" src={gemIcon(s.id)} alt="" loading="lazy" />{/if}
+                <div>
+                  <div class="skill">
+                    <b>{gem(s.id)}</b>
+                    {#if rangeText(s)}<span class="badge">{rangeText(s)}</span>{/if}
+                  </div>
+                  {#if s.supports.length}
+                    <div class="supports">
+                      {#each s.supports as sup, j (j)}
+                        <span class="chip support">
+                          {#if gemIcon(sup)}<img src={gemIcon(sup)} alt="" loading="lazy" />{/if}
+                          {gem(sup)}
+                        </span>
+                      {/each}
+                    </div>
+                  {/if}
                 </div>
-              {/if}
+              </div>
             </li>
           {/each}
         </ul>
@@ -278,12 +307,24 @@
 
           {#if passives.asc.length}
             <h4>Ascendancy</h4>
-            <div class="chips">{#each passives.asc as n (n.key)}<span class="chip asc">{n.name}</span>{/each}</div>
+            <div class="chips">
+              {#each passives.asc as n (n.key)}
+                <span class="chip asc" title={n.stats.join('\n')}>
+                  {#if nodeIcon(n, 20)}<span class="nicon" style={nodeIcon(n, 20)}></span>{/if}
+                  {n.name}
+                </span>
+              {/each}
+            </div>
           {/if}
           {#if passives.keystones.length}
             <h4>Keystone</h4>
             <div class="chips">
-              {#each passives.keystones as n (n.key)}<span class="chip key" title={n.stats.join('\n')}>{n.name}</span>{/each}
+              {#each passives.keystones as n (n.key)}
+                <span class="chip key" title={n.stats.join('\n')}>
+                  {#if nodeIcon(n, 24)}<span class="nicon" style={nodeIcon(n, 24)}></span>{/if}
+                  {n.name}
+                </span>
+              {/each}
             </div>
           {/if}
           {#if passives.notables.length}
@@ -291,6 +332,7 @@
             <div class="chips">
               {#each passives.notables as n (n.key)}
                 <span class="chip" title={n.stats.join('\n')}>
+                  {#if nodeIcon(n, 20)}<span class="nicon" style={nodeIcon(n, 20)}></span>{/if}
                   {#if n.weaponSet}<span class={n.weaponSet === 1 ? 'set1' : 'set2'}>●</span>{/if}
                   {n.name}
                 </span>
@@ -313,10 +355,17 @@
               <span class="muted small">{slotLabel(g.slot)}</span>
               {#if rangeText(g)}<span class="badge">{rangeText(g)}</span>{/if}
             </div>
-            <div class="base">{g.base || '—'}</div>
-            {#if g.mods.length}
-              <ul class="mods">{#each g.mods as m, j (j)}<li>{m}</li>{/each}</ul>
-            {/if}
+            <div class="item">
+              <div class="art">
+                {#if baseArt[g.base]}<img src={baseArt[g.base]} alt="" loading="lazy" />{/if}
+              </div>
+              <div>
+                <div class="base">{g.base || '—'}</div>
+                {#if g.mods.length}
+                  <ul class="mods">{#each g.mods as m, j (j)}<li>{m}</li>{/each}</ul>
+                {/if}
+              </div>
+            </div>
             {#if g.base}
               <button class="link small" onclick={() => toCraft(g.base)}>Lihat mod pool di Crafting</button>
             {/if}
@@ -527,6 +576,63 @@
 
   .off {
     opacity: 0.4;
+  }
+
+  .gem {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .gem-icon {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    flex: none;
+  }
+
+  .chip.support,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .chip img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    margin-left: -4px;
+  }
+
+  .nicon {
+    display: inline-block;
+    flex: none;
+    border-radius: 50%;
+    margin-left: -4px;
+  }
+
+  .item {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .art {
+    width: 56px;
+    height: 72px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    background: #0f0d0a;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+  }
+
+  .art img {
+    max-width: 52px;
+    max-height: 68px;
+    object-fit: contain;
   }
 
   .set1 {

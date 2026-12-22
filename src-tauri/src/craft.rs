@@ -2,6 +2,7 @@
 //! kept in the app cache directory.
 
 use std::{
+    collections::HashMap,
     fs,
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -105,18 +106,50 @@ pub async fn craft_pool(
     .await
 }
 
-/// Display names for gem metadata paths (from RePoE base items); unknown ids are left out.
+/// A gem as the build guide shows it.
+#[derive(serde::Serialize)]
+pub struct GemInfo {
+    name: String,
+    /// Full URL of the inventory art.
+    icon: Option<String>,
+}
+
+/// Names and art of gems by metadata path; unknown ids are left out.
 #[tauri::command]
-pub async fn gem_names(
+pub async fn gem_info(
     state: State<'_, Arc<CraftState>>,
     ids: Vec<String>,
-) -> Result<std::collections::HashMap<String, String>, String> {
+) -> Result<HashMap<String, GemInfo>, String> {
     let state = state.inner().clone();
     blocking(move || {
         let data = state.data()?;
         Ok(ids
             .into_iter()
-            .filter_map(|id| data.gem_name(&id).map(|n| (id.clone(), n.to_owned())))
+            .filter_map(|id| {
+                let name = data.gem_name(&id)?.to_owned();
+                let icon = data.art(&id).map(|p| format!("{SOURCE}{p}"));
+                Some((id, GemInfo { name, icon }))
+            })
+            .collect())
+    })
+    .await
+}
+
+/// Inventory art URLs of item bases by name; unknown names are left out.
+#[tauri::command]
+pub async fn base_icons(
+    state: State<'_, Arc<CraftState>>,
+    names: Vec<String>,
+) -> Result<HashMap<String, String>, String> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let data = state.data()?;
+        Ok(names
+            .into_iter()
+            .filter_map(|n| {
+                let url = format!("{SOURCE}{}", data.art(&n)?);
+                Some((n, url))
+            })
             .collect())
     })
     .await

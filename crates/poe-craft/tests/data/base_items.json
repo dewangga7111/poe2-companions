@@ -21,7 +21,11 @@
   "tags": [
    "ring",
    "default"
-  ]
+  ],
+  "visual_identity": {
+   "dds_file": "Art/2DItems/Rings/Basetypes/RubyRing.dds",
+   "id": "FourRing3"
+  }
  },
  "Metadata/Items/Gems/SupportGemMartialTempoTwo": {
   "domain": "undefined",
@@ -43,6 +47,10 @@
   "tags": [
    "gem",
    "default"
-  ]
+  ],
+  "visual_identity": {
+   "dds_file": "Art/2DItems/Gems/New/DuelistLightningAssaultGem.dds",
+   "id": "SkillGemChargedSlash"
+  }
  }
 }

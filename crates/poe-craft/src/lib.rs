@@ -108,6 +108,8 @@ pub struct CraftData {
     mods: Vec<Mod>,
     /// Display names of skill and support gems by metadata path.
     gems: HashMap<String, String>,
+    /// Inventory art (`Art/2DItems/....png`) by gem metadata path and by base name.
+    art: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -135,7 +137,14 @@ struct RawWeight {
 }
 
 #[derive(Deserialize)]
+struct RawVisual {
+    dds_file: String,
+}
+
+#[derive(Deserialize)]
 struct RawBase {
+    #[serde(default)]
+    visual_identity: Option<RawVisual>,
     domain: String,
     item_class: String,
     name: String,
@@ -206,6 +215,34 @@ impl CraftData {
             .map(|(id, b)| (id.clone(), b.name.clone()))
             .collect();
 
+        // gems by metadata path; bases by name, released ones first
+        let png = |b: &RawBase| {
+            b.visual_identity
+                .as_ref()
+                .and_then(|v| v.dds_file.strip_suffix(".dds"))
+                .map(|p| format!("{p}.png"))
+        };
+        let mut art: HashMap<String, String> = HashMap::new();
+        for (id, b) in &raw_bases {
+            if let Some(p) = png(b)
+                && b.item_class.ends_with("Skill Gem")
+            {
+                art.insert(id.clone(), p);
+            }
+        }
+        for released in [true, false] {
+            for b in raw_bases.values() {
+                if (b.release_state == "released") != released
+                    || b.item_class.ends_with("Skill Gem")
+                {
+                    continue;
+                }
+                if let Some(p) = png(b) {
+                    art.entry(b.name.clone()).or_insert(p);
+                }
+            }
+        }
+
         let mut seen = HashSet::new();
         let mut bases: Vec<Base> = raw_bases
             .into_values()
@@ -225,13 +262,24 @@ impl CraftData {
         bases.sort_by(|a, b| {
             (&a.item_class, a.drop_level, &a.name).cmp(&(&b.item_class, b.drop_level, &b.name))
         });
-        Ok(Self { bases, mods, gems })
+        Ok(Self {
+            bases,
+            mods,
+            gems,
+            art,
+        })
     }
 
     /// Name of a gem by metadata path, such as `Rapid Attacks II` for
     /// `Metadata/Items/Gems/SupportGemMartialTempoTwo`.
     pub fn gem_name(&self, id: &str) -> Option<&str> {
         self.gems.get(id).map(String::as_str)
+    }
+
+    /// Inventory art path of a gem (by metadata path) or an item base (by name),
+    /// relative to the RePoE site, such as `Art/2DItems/Rings/Basetypes/AmethystRing.png`.
+    pub fn art(&self, key: &str) -> Option<&str> {
+        self.art.get(key).map(String::as_str)
     }
 
     pub fn bases(&self) -> &[Base] {

@@ -1,0 +1,51 @@
+{
+ "gems": {
+  "Metadata/Items/Gems/SkillGemChargedSlash": {
+   "name": "Charged Slash",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/DuelistLightningAssaultGem.png"
+  },
+  "Metadata/Items/Gems/SupportGemLightningInfusion": {
+   "name": "Lightning Attunement",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/AddedLightningDamageSupportGem.png"
+  },
+  "Metadata/Items/Gems/SupportGemRageThree": {
+   "name": "Rage III",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/RageSupportGem.png"
+  },
+  "Metadata/Items/Gems/SupportGemMartialTempoTwo": {
+   "name": "Rapid Attacks II",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/FasterAttackSupportGem.png"
+  },
+  "Metadata/Items/Gems/SkillGemBloodiedBlade": {
+   "name": "Bloodied Blade",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/DuelistBloodyChannelledDash.png"
+  },
+  "Metadata/Items/Gems/SupportGemDefensiveStance": {
+   "name": "Defensive Stance",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/GuardonReadyStanceSupportGem.png"
+  },
+  "Metadata/Items/Gem/SkillGemWarBanner": {
+   "name": "War Banner",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/WarBannerSkillGem.png"
+  },
+  "Metadata/Items/Gems/SupportGemPersistenceTwo": {
+   "name": "Prolonged Duration II",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/MoreDurationSupportGem.png"
+  },
+  "Metadata/Items/Gem/SkillGemBerserk": {
+   "name": "Berserk",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/BeserkSkillGem.png"
+  },
+  "Metadata/Items/Gems/SupportGemVitalityTwo": {
+   "name": "Vitality II",
+   "icon": "https://repoe-fork.github.io/poe2/Art/2DItems/Gems/New/NewSupport/VitalitySupportGem.png"
+  }
+ },
+ "bases": {
+  "Greatsword": "https://repoe-fork.github.io/poe2/Art/2DItems/Weapons/TwoHandWeapons/TwoHandSwords/Basetypes/2HGreatSword12.png",
+  "Warmonger Greathelm": "https://repoe-fork.github.io/poe2/Art/2DItems/Armours/Helmets/Basetypes/HelmetStr02.png",
+  "Amethyst Ring": "https://repoe-fork.github.io/poe2/Art/2DItems/Rings/Basetypes/AmethystRing.png",
+  "Bastion Sabatons": "https://repoe-fork.github.io/poe2/Art/2DItems/Armours/Boots/Basetypes/BootsStrDex03.png",
+  "Lesser Life Flask": "https://repoe-fork.github.io/poe2/Art/2DItems/Flasks/Basetypes/FlaskLife01.png"
+ }
+}

@@ -288,6 +288,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [x] "Buka di Skill Tree": passive jadi rencana, ascendancy otomatis, node weapon set diberi
       badge 1/2. Pilihan Str/Dex/Int node atribut tidak ada di file.
 - [x] Gear ke Crafting: buka mod pool base itu.
+- [x] Icon dari game: gem dan support (art inventory dari RePoE, `visual_identity`), base gear,
+      dan node passive (atlas tree yang sama dengan Skill Tree). Gambar RePoE dimuat langsung
+      dari repoe-fork.github.io (diizinkan di CSP).
 
 ## 6. Risiko
 

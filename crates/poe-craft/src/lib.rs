@@ -72,9 +72,20 @@ pub struct Tier {
     pub weight: u32,
 }
 
+/// Where a modifier comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    /// Regular prefixes and suffixes (orbs, drops).
+    Normal,
+    /// Desecrated modifiers, revealed with Abyssal bones.
+    Desecrated,
+}
+
 /// Tiers of one mod group on one base, best first.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Family {
+    pub source: Source,
     pub affix: Affix,
     pub group: String,
     pub tiers: Vec<Tier>,
@@ -82,6 +93,7 @@ pub struct Family {
 
 #[derive(Debug, Clone)]
 struct Mod {
+    source: Source,
     id: String,
     name: String,
     affix: Affix,
@@ -164,10 +176,13 @@ impl CraftData {
                     "suffix" => Affix::Suffix,
                     _ => return None,
                 };
-                if m.domain != "item" {
-                    return None;
-                }
+                let source = match m.domain.as_str() {
+                    "item" => Source::Normal,
+                    "desecrated" => Source::Desecrated,
+                    _ => return None,
+                };
                 Some(Mod {
+                    source,
                     group: m.groups.into_iter().next().unwrap_or(m.kind),
                     id,
                     name: m.name,
@@ -215,11 +230,12 @@ impl CraftData {
             .find(|b| b.name.eq_ignore_ascii_case(name))
     }
 
-    /// Prefix and suffix families that can roll on a base, prefixes first.
+    /// Prefix and suffix families that can roll on a base: normal ones first, then
+    /// desecrated; prefixes before suffixes in each.
     pub fn pool(&self, base_name: &str) -> Option<Vec<Family>> {
         let base = self.base(base_name)?;
         let tags: HashSet<&str> = base.tags.iter().map(String::as_str).collect();
-        let mut families: BTreeMap<(Affix, String), Vec<Tier>> = BTreeMap::new();
+        let mut families: BTreeMap<(Source, Affix, String), Vec<Tier>> = BTreeMap::new();
         for m in &self.mods {
             // the first listed tag the base has decides the weight
             let weight = m
@@ -231,7 +247,7 @@ impl CraftData {
                 continue;
             }
             families
-                .entry((m.affix, m.group.clone()))
+                .entry((m.source, m.affix, m.group.clone()))
                 .or_default()
                 .push(Tier {
                     tier: 0,
@@ -245,12 +261,13 @@ impl CraftData {
         Some(
             families
                 .into_iter()
-                .map(|((affix, group), mut tiers)| {
+                .map(|((source, affix, group), mut tiers)| {
                     tiers.sort_by(|a, b| b.level.cmp(&a.level).then_with(|| a.id.cmp(&b.id)));
                     for (i, t) in tiers.iter_mut().enumerate() {
                         t.tier = i as u32 + 1;
                     }
                     Family {
+                        source,
                         affix,
                         group,
                         tiers,

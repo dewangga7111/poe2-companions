@@ -63,6 +63,7 @@
       .map(([group, maxTier]) => ({ group, maxTier })),
   )
   const options = $derived(eligible(pool, item))
+  const desecrated = $derived(pool.filter((f) => f.source === 'desecrated'))
   const total = $derived(options.reduce((a, o) => a + o.tier.weight, 0))
   const add = $derived(targetList.length ? addChance(pool, item, targetList) : null)
   const chaos = $derived(targetList.length ? chaosChance(pool, item, targetList) : null)
@@ -186,7 +187,7 @@
               <tr><th title="Sudah ada di item">Ada</th><th>Mod (tier terbaik di ilvl ini)</th><th>Tier</th><th>Berikutnya</th><th>Target</th></tr>
             </thead>
             <tbody>
-              {#each pool.filter((f) => f.affix === affix) as f (f.group)}
+              {#each pool.filter((f) => f.affix === affix && f.source !== 'desecrated') as f (f.group)}
                 <tr class={{ off: rollable(f).length === 0, has: present[f.group] }}>
                   <td><input type="checkbox" bind:checked={present[f.group]} aria-label="Sudah ada" /></td>
                   <td>
@@ -214,6 +215,25 @@
         </section>
       {/each}
     </div>
+    {#if desecrated.length}
+      <section class="card">
+        <h3>Desecrated <span class="muted small">{desecrated.length} mod · dari Abyssal bone, tidak ikut hitungan peluang</span></h3>
+        <table>
+          <thead><tr><th>Ada</th><th>Mod</th><th>Affix</th><th>ilvl min</th></tr></thead>
+          <tbody>
+            {#each desecrated as f (f.group)}
+              <tr class={{ off: rollable(f).length === 0, has: present[f.group] }}>
+                <td><input type="checkbox" bind:checked={present[f.group]} aria-label="Sudah ada" /></td>
+                <td><div class="text">{label(f)}</div><div class="muted tiny">{f.tiers[0].name}</div></td>
+                <td class="muted">{f.affix === 'prefix' ? 'Prefix' : 'Suffix'}</td>
+                <td class="num muted">{Math.min(...f.tiers.map((t) => t.level))}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        <p class="muted small">Mod desecrated yang sudah ada tetap memakai slot prefix atau suffix.</p>
+      </section>
+    {/if}
     <p class="muted small">Data mod: RePoE (repoe-fork.github.io/poe2), diunduh sekali seminggu. Arahkan kursor ke kolom Tier untuk melihat semua tier.</p>
   {/if}
 </div>

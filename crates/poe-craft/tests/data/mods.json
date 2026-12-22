@@ -2383,5 +2383,101 @@
 ],
 "text": "x",
 "type": "X"
+},
+"AbyssModArmourJewelleryKurgalSuffixColdChaosResistance": {
+"domain": "desecrated",
+"generation_type": "suffix",
+"groups": [
+"ColdAndChaosDamageResistance"
+],
+"name": "of Kurgal",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+},
+{
+"tag": "kurgal_mod",
+"weight": 1
+}
+],
+"text": "+(13-17)% to Cold and Chaos Resistances",
+"type": "ColdAndChaosDamageResistance"
+},
+"AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity": {
+"domain": "desecrated",
+"generation_type": "suffix",
+"groups": [
+"Strength",
+"Dexterity"
+],
+"name": "of Ulaman",
+"required_level": 65,
+"spawn_weights": [
+{
+"tag": "armour",
+"weight": 1
+},
+{
+"tag": "belt",
+"weight": 1
+},
+{
+"tag": "ring",
+"weight": 1
+},
+{
+"tag": "amulet",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+},
+{
+"tag": "ulaman_mod",
+"weight": 1
+}
+],
+"text": "+(9-15) to [Strength|Strength] and [Dexterity|Dexterity]",
+"type": "StrengthAndDexterity"
+},
+"MapAbyssalOverrun": {
+"domain": "desecrated",
+"generation_type": "prefix",
+"groups": [
+"MapAbyssalOverrun"
+],
+"name": "Abyssal",
+"required_level": 1,
+"spawn_weights": [
+{
+"tag": "map",
+"weight": 1
+},
+{
+"tag": "default",
+"weight": 0
+}
+],
+"text": "Area contains (14-18) additional [ContainsAbyss|Abysses]\nArea is overrun by the Abyssal\n3 additional [Rarity|Rare] Monsters are spawned from [ContainsAbyss|Abysses]",
+"type": "MapAbyssalOverrun"
 }
 }

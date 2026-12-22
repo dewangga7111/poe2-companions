@@ -64,3 +64,26 @@ fn markup_is_removed() {
     );
     assert_eq!(plain_text("broken [tag"), "broken [tag");
 }
+
+#[test]
+fn desecrated_mods_come_after_the_normal_pool() {
+    use poe_craft::Source;
+    let pool = data().pool("Ruby Ring").unwrap();
+    let first = pool
+        .iter()
+        .position(|f| f.source == Source::Desecrated)
+        .unwrap();
+    assert!(pool[..first].iter().all(|f| f.source == Source::Normal));
+    let desecrated: Vec<_> = pool[first..].iter().map(|f| f.group.as_str()).collect();
+    assert_eq!(
+        desecrated.len(),
+        2,
+        "map-only desecrated mods stay out: {desecrated:?}"
+    );
+    let cold = pool[first..]
+        .iter()
+        .find(|f| f.tiers[0].name == "of Kurgal")
+        .unwrap();
+    assert_eq!(cold.affix, Affix::Suffix);
+    assert_eq!(cold.tiers[0].level, 65);
+}

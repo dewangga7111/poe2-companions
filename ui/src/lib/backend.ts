@@ -419,7 +419,8 @@ export const accountCharacter = (name: string) => invoke<ApiCharacter>('account_
 export type CraftBase = { name: string; item_class: string; drop_level: number }
 export type Affix = 'prefix' | 'suffix'
 export type CraftTier = { tier: number; id: string; name: string; level: number; text: string; weight: number }
-export type CraftFamily = { affix: Affix; group: string; tiers: CraftTier[] }
+/** `desecrated` mods come from Abyssal bones, not from orbs. */
+export type CraftFamily = { source?: 'normal' | 'desecrated'; affix: Affix; group: string; tiers: CraftTier[] }
 
 export const craftBases = () => invoke<CraftBase[]>('craft_bases')
 export const craftPool = (base: string) => invoke<CraftFamily[]>('craft_pool', { base })

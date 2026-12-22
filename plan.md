@@ -271,7 +271,10 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
       rata-rata percobaan, peluang dalam 10 percobaan.
       Batasan: data game PoE2 hanya punya bobot 0/1, jadi semua tier dihitung sama. Hasilnya
       perkiraan dan ditandai begitu di UI.
-- [ ] Bobot asli (kalau suatu saat ada sumber yang bisa dipakai), essence, desecrated, omen.
+- [x] Mod desecrated (domain `desecrated` RePoE) per base, daftar terpisah di halaman Crafting.
+      Tidak ikut hitungan peluang orb, tapi yang sudah ada tetap memakai slot affix.
+- [ ] Bobot asli (kalau suatu saat ada sumber yang bisa dipakai), essence item (RePoE PoE2 hanya
+      punya essence monster), omen.
 
 ## 6. Risiko
 

@@ -28,7 +28,8 @@ export function eligible(pool: CraftFamily[], s: CraftState): { family: CraftFam
   const open = { prefix: count('prefix') < limit, suffix: count('suffix') < limit }
   const taken = new Set(s.present.map((p) => p.group))
   return pool.flatMap((family) =>
-    !open[family.affix] || taken.has(family.group)
+    // desecrated mods only come from Abyssal bones, never from these orbs
+    family.source === 'desecrated' || !open[family.affix] || taken.has(family.group)
       ? []
       : family.tiers
           .filter((t) => t.level <= s.ilvl && t.level >= s.minModLevel)

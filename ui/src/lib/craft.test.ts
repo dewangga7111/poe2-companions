@@ -66,4 +66,9 @@ describe('crafting odds', () => {
     expect(percent(0.123)).toBe('12.3%')
     expect(percent(0.00123)).toBe('0.12%')
   })
+
+  it('leaves desecrated mods out of orb odds', () => {
+    const withDesecrated = [...pool, { ...fam('AbyssLife', 'prefix', [65]), source: 'desecrated' as const }]
+    expect(eligible(withDesecrated, rare())).toHaveLength(9)
+  })
 })

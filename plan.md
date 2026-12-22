@@ -174,7 +174,7 @@ Toolchain MSVC tidak memunculkan warning ini.
 - [x] Tray icon: tombol close menyembunyikan app ke tray (bisa dimatikan), menu Tampilkan/Keluar.
 - [x] Hotkey global untuk tampil/sembunyi window (default `Ctrl+Shift+F12`, bisa diganti atau
       dimatikan di Settings; wajib pakai modifier supaya tidak mengambil tombol game).
-- [ ] Split per act dibandingkan personal best (lihat Fase 4).
+- [x] Split per act dibandingkan personal best: kolom PB di tabel waktu per act (lihat Fase 4).
 
 Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - Zone: `Generating level N area "ID" with seed S` (DEBUG), lalu `[SCENE] Set Source [Nama]`.
@@ -195,11 +195,13 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [x] Data tree satu salinan di `ui/public/tree/<versi>/data.json`; update dengan
       `npm run tree-update -- <tag>`.
 - [ ] Icon node dari aset gambar resmi (sekarang masih lingkaran berwarna).
-- [ ] Alokasi ascendancy dan pilihan atribut (Str/Dex/Int) per node.
+- [x] Alokasi ascendancy (pilih ascendancy, path dari start ascendancy, hitung x/8 poin) dan
+      pilihan atribut per node (klik kanan: Str/Dex/Int), ikut tersimpan, di-import dan di-export PoB2.
 - [x] Import PoB2 code atau link pobb.in / pastebin.com sebagai rencana (pilih spec kalau
       build punya beberapa tree). Link diambil lewat backend karena CORS.
-- [ ] Export rencana ke PoB2 code.
-- [ ] Rencana per level (node mana diambil di level berapa).
+- [x] Export rencana ke PoB2 code (Fase 5).
+- [x] Urutan poin rencana: daftar node sesuai urutan klik, yang sudah diambil (log) dicoret.
+      Level pasti tidak bisa dihitung dari rencana saja karena poin quest berbeda per karakter.
 
 ### Fase 3 — Price check
 - [x] `poe-item`: parser teks item English, format Ctrl+C dan Ctrl+Alt+C (nama affix, tier,
@@ -216,7 +218,9 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [x] Currency dan item stackable lewat bulk exchange trade site: harga khas = median 10
       penawaran termurah (penawaran umpan 1:1 tidak ikut menentukan), nilai satu stack, pilih
       bayar dengan exalted / divine / chaos.
-- [ ] Pseudo stat (total resist, total life) dan filter item level / quality.
+- [x] Pseudo stat: total elemental resistance, total life, total mana, total Str/Dex/Int.
+      Kalau total menjumlah 2+ baris, total aktif dan baris-barisnya dimatikan.
+- [x] Filter item level dan quality minimum (`type_filters`).
 - [ ] Overlay kecil di atas game untuk hasil price check (sekarang di window app).
 
 ### Fase 4 — Mapping & analitik
@@ -231,7 +235,8 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [x] Riwayat jangka panjang di SQLite (`history.sqlite` di app data): map run, level up,
       death, menit aktif. Insert idempoten, jadi baca ulang backlog tidak dobel. Dashboard:
       angka total + grafik per hari (waktu aktif, map, death) untuk 14/30/90 hari, plus tabel.
-- [ ] Split per act vs personal best (datanya sudah ada di tabel `level_ups` / riwayat).
+- [x] Split per act vs personal best: tabel `act_times` (waktu per act per karakter, tidak
+      pernah turun), PB = act tercepat yang sudah selesai.
 
 ### Fase 5 — Akun, build & tracking skill
 - [x] OAuth (authorization code + PKCE S256, public client) ke API resmi, karakter realm `poe2`

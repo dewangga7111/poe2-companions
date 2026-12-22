@@ -10,7 +10,11 @@
     onimport,
   }: {
     /** Called with the chosen spec's nodes; replaces the current plan when `ok`. */
-    onimport: (nodes: string[], className: string | null) => ImportResult
+    onimport: (
+      nodes: string[],
+      className: string | null,
+      attributes: Record<string, 'str' | 'dex' | 'int'>,
+    ) => ImportResult
   } = $props()
 
   let text = $state('')
@@ -43,7 +47,9 @@
   function apply() {
     if (!build) return
     const spec = build.specs[specIndex]
-    const res = onimport(spec.nodes, build.className)
+    const picks: Record<string, 'str' | 'dex' | 'int'> = {}
+    for (const a of ['str', 'dex', 'int'] as const) for (const k of spec.attributes[a]) picks[k] = a
+    const res = onimport(spec.nodes, build.className, picks)
     if (!res.ok) error = res.note
     else done = `Rencana diganti: ${build.className ?? 'build'}, "${spec.title}". ${res.note}`
   }

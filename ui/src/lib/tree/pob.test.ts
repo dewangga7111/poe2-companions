@@ -87,4 +87,17 @@ describe('export', () => {
   it('escapes attribute text', () => {
     expect(buildPobXml(build)).toContain('title="Dari log &lt;Hero &amp; co&gt;"')
   })
+
+  it('carries the ascendancy and attribute picks', async () => {
+    const xml = buildPobXml({
+      ...build,
+      ascendancy: { index: 3, name: 'Smith of Kitava' },
+      attributes: { '100': 'str', '300': 'int', '999': 'dex' },
+    })
+    const parsed = parsePobXml(await decodePobCode(await encodePobCode(xml)))
+    expect(parsed.ascendClassName).toBe('Smith of Kitava')
+    expect(parsed.specs[0].ascendClassId).toBe(3)
+    // a pick for a node outside the tree is left out
+    expect(parsed.specs[0].attributes).toEqual({ str: ['100'], dex: [], int: ['300'] })
+  })
 })

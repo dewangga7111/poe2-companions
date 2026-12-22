@@ -50,6 +50,16 @@ CREATE TABLE IF NOT EXISTS passive_events (
     allocated INTEGER NOT NULL,
     PRIMARY KEY (at, node_id, allocated)
 );
+-- time per campaign act per character; seconds only grow (a shorter log backlog
+-- must not shrink a time recorded earlier)
+CREATE TABLE IF NOT EXISTS act_times (
+    character TEXT NOT NULL,
+    act INTEGER NOT NULL,
+    first_entered TEXT NOT NULL,
+    level_at_entry INTEGER,
+    seconds INTEGER NOT NULL,
+    PRIMARY KEY (character, act, first_entered)
+);
 -- minutes (YYYY-MM-DD HH:MM) in which the log wrote anything
 CREATE TABLE IF NOT EXISTS activity (
     minute TEXT PRIMARY KEY
@@ -114,6 +124,14 @@ impl PassiveRow {
             allocated,
         })
     }
+}
+
+/// Personal best for one act.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ActBest {
+    pub act: u32,
+    pub seconds: i64,
+    pub character: String,
 }
 
 /// Passive changes of one character, oldest first.
@@ -205,6 +223,24 @@ impl History {
                     p.name,
                     p.allocated
                 ])?;
+            }
+
+            if let Some(c) = &session.character {
+                let mut add_act = tx.prepare_cached(
+                    "INSERT INTO act_times (character, act, first_entered, level_at_entry, seconds)
+                     VALUES (?1, ?2, ?3, ?4, ?5)
+                     ON CONFLICT (character, act, first_entered)
+                     DO UPDATE SET seconds = MAX(seconds, excluded.seconds)",
+                )?;
+                for a in &session.acts {
+                    add_act.execute(params![
+                        c.name,
+                        a.act,
+                        ts(a.first_entered),
+                        a.character_level_at_entry,
+                        a.seconds
+                    ])?;
+                }
             }
 
             let character = session.character.as_ref().map(|c| c.name.clone());
@@ -310,6 +346,34 @@ impl History {
         Ok(out)
     }
 
+    /// Fastest time per act among acts that were finished (the character went on
+    /// to a later act).
+    pub fn act_bests(&self) -> rusqlite::Result<Vec<ActBest>> {
+        let conn = self.conn.lock().unwrap();
+        let mut stmt = conn.prepare(
+            "SELECT a.act, a.seconds, a.character FROM act_times a
+             WHERE EXISTS (SELECT 1 FROM act_times b
+                           WHERE b.character = a.character AND b.act > a.act)
+             ORDER BY a.act, a.seconds",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            Ok(ActBest {
+                act: r.get(0)?,
+                seconds: r.get(1)?,
+                character: r.get(2)?,
+            })
+        })?;
+        let mut out: Vec<ActBest> = Vec::new();
+        for row in rows {
+            let row = row?;
+            // rows come fastest first within each act
+            if out.last().is_none_or(|b| b.act != row.act) {
+                out.push(row);
+            }
+        }
+        Ok(out)
+    }
+
     pub fn totals(&self) -> rusqlite::Result<Totals> {
         let conn = self.conn.lock().unwrap();
         let one = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0));
@@ -349,6 +413,15 @@ pub fn history(state: State<HistoryState>, days: u32) -> Result<HistoryView, Str
         days: h.days(from, to).map_err(|e| e.to_string())?,
         totals: h.totals().map_err(|e| e.to_string())?,
     })
+}
+
+#[tauri::command]
+pub fn act_bests(state: State<HistoryState>) -> Result<Vec<ActBest>, String> {
+    let h = state
+        .0
+        .as_ref()
+        .ok_or("Database riwayat tidak bisa dibuka.")?;
+    h.act_bests().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -461,5 +534,55 @@ mod tests {
             ]
         );
         assert_eq!(t[1].character, "", "a passive before the log named anyone");
+    }
+
+    fn act_lines(name: &str, day: u32, act2_after: u32) -> Vec<LogLine> {
+        let t = |m: u32| format!("2026/12/{day:02} 10:{m:02}:00 1 a");
+        lines(&[
+            &format!("{} [INFO Client 1] : {name} (Monk) is now level 2", t(0)),
+            &format!(
+                "{} [DEBUG Client 1] Generating level 1 area \"G1_1\" with seed 1",
+                t(0)
+            ),
+            &format!(
+                "{} [INFO Client 1] [SCENE] Set Source [The Riverbank]",
+                t(0)
+            ),
+            &format!(
+                "{} [DEBUG Client 1] Generating level 15 area \"G2_1\" with seed 1",
+                t(act2_after)
+            ),
+            &format!(
+                "{} [INFO Client 1] [SCENE] Set Source [Vastiri Outskirts]",
+                t(act2_after)
+            ),
+            &format!(
+                "{} [INFO Client 1] : {name} (Monk) is now level 16",
+                t(act2_after + 5)
+            ),
+        ])
+    }
+
+    fn record_all(h: &History, ls: &[LogLine]) {
+        let mut session = Session::default();
+        for l in ls {
+            session.apply(l);
+        }
+        h.record(ls, &session, &[]).unwrap();
+    }
+
+    #[test]
+    fn act_bests_use_finished_acts_only() {
+        let h = History::in_memory().unwrap();
+        record_all(&h, &act_lines("Slow", 14, 40));
+        record_all(&h, &act_lines("Fast", 15, 30));
+        // reading a shorter backlog later must not lower a recorded time
+        record_all(&h, &act_lines("Fast", 15, 30)[3..]);
+
+        let bests = h.act_bests().unwrap();
+        assert_eq!(bests.len(), 1, "act 2 is still in progress for both");
+        assert_eq!(bests[0].act, 1);
+        assert_eq!(bests[0].character, "Fast");
+        assert_eq!(bests[0].seconds, 30 * 60);
     }
 }

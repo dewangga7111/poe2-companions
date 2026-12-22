@@ -138,6 +138,10 @@ export type PobExport = {
   treeVersion: string
   /** Node hashes, the class start included. */
   nodes: string[]
+  /** 1-based ascendancy slot and its name. */
+  ascendancy?: { index: number; name: string } | null
+  /** Attribute picked per attribute node hash. */
+  attributes?: Record<string, 'str' | 'dex' | 'int'>
 }
 
 const attr = (v: string) =>
@@ -146,12 +150,28 @@ const attr = (v: string) =>
 /** A minimal build with one tree spec, enough for PoB2 to import the tree. */
 export function buildPobXml(b: PobExport): string {
   const version = b.treeVersion.split('.').slice(0, 2).join('_')
+  const asc = b.ascendancy ?? null
+  const picked = (a: 'str' | 'dex' | 'int') =>
+    Object.entries(b.attributes ?? {})
+      .filter(([k, v]) => v === a && b.nodes.includes(k))
+      .map(([k]) => k)
+      .join(',')
+  const spec = `\t\t<Spec title="${attr(b.title)}" treeVersion="${version}" classId="${b.classId}" ascendClassId="${asc?.index ?? 0}" nodes="${b.nodes.join(',')}"`
+  const overrides = Object.keys(b.attributes ?? {}).length
+    ? [
+        `${spec}>`,
+        '\t\t\t<Overrides>',
+        `\t\t\t\t<AttributeOverride strNodes="${picked('str')}" dexNodes="${picked('dex')}" intNodes="${picked('int')}"/>`,
+        '\t\t\t</Overrides>',
+        '\t\t</Spec>',
+      ]
+    : [`${spec}/>`]
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<PathOfBuilding2>',
-    `\t<Build level="${b.level ?? 1}" className="${attr(b.className)}" ascendClassName="None" mainSocketGroup="1"/>`,
+    `\t<Build level="${b.level ?? 1}" className="${attr(b.className)}" ascendClassName="${attr(asc?.name ?? 'None')}" mainSocketGroup="1"/>`,
     '\t<Tree activeSpec="1">',
-    `\t\t<Spec title="${attr(b.title)}" treeVersion="${version}" classId="${b.classId}" ascendClassId="0" nodes="${b.nodes.join(',')}"/>`,
+    ...overrides,
     '\t</Tree>',
     '</PathOfBuilding2>',
     '',

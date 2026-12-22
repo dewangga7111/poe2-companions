@@ -21,6 +21,7 @@
     suffix: 'Suffix',
     unique: 'Unique',
     explicit: 'Explicit',
+    pseudo: 'Total',
   }
 
   const dps = $derived.by(() => {

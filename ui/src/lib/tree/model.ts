@@ -70,7 +70,10 @@ export type Edge = {
   arc: { x: number; y: number } | null
 }
 
-export type TreeClass = { index: number; name: string; ascendancies: string[] }
+/** `id` is the nodes' `ascendancyId`, such as `Ranger3`; `index` is its 1-based slot (PoB `ascendClassId`). */
+export type Ascendancy = { id: string; name: string; index: number }
+
+export type TreeClass = { index: number; name: string; ascendancies: string[]; ascendancyList: Ascendancy[] }
 
 const RADIUS: Record<NodeKind, number> = {
   start: 70,
@@ -106,6 +109,10 @@ export class TreeModel {
       index,
       name: c.name,
       ascendancies: c.ascendancies.flatMap((a) => (a?.name ? [a.name] : [])),
+      // empty slots keep their number: `Ranger3` is the third slot even when the second is empty
+      ascendancyList: c.ascendancies.flatMap((a, i) =>
+        a?.name ? [{ id: `${c.name}${i + 1}`, name: a.name, index: i + 1 }] : [],
+      ),
     }))
 
     for (const [key, n] of Object.entries(raw.nodes)) {
@@ -172,6 +179,74 @@ export class TreeModel {
       if (n.classStartIndex?.includes(classIndex)) return n
     }
     return undefined
+  }
+
+  ascendancy(id: string | null): Ascendancy | undefined {
+    if (!id) return undefined
+    for (const c of this.classes) {
+      const a = c.ascendancyList.find((x) => x.id === id)
+      if (a) return a
+    }
+    return undefined
+  }
+
+  ascStartFor(ascendancyId: string): TreeNode | undefined {
+    for (const n of this.nodes.values()) {
+      if (n.kind === 'ascStart' && n.ascendancyId === ascendancyId) return n
+    }
+    return undefined
+  }
+
+  /**
+   * Path inside one ascendancy from its start (always counted as taken) to `target`.
+   * Returns the keys to add, target first; the start is never part of it.
+   */
+  ascPathTo(allocated: ReadonlySet<string>, target: TreeNode): string[] {
+    const asc = target.ascendancyId
+    const start = asc ? this.ascStartFor(asc) : undefined
+    if (!asc || !start || target === start || allocated.has(target.key) || !target.pathable) return []
+    const prev = new Map<string, string | null>([[start.key, null]])
+    const queue = [start.key]
+    for (const key of allocated) {
+      if (this.nodes.get(key)?.ascendancyId === asc && !prev.has(key)) {
+        prev.set(key, null)
+        queue.push(key)
+      }
+    }
+    for (let i = 0; i < queue.length && !prev.has(target.key); i++) {
+      for (const nb of this.nodes.get(queue[i])?.adj ?? []) {
+        const n = this.nodes.get(nb)
+        if (prev.has(nb) || !n || n.ascendancyId !== asc || !n.pathable) continue
+        prev.set(nb, queue[i])
+        queue.push(nb)
+      }
+    }
+    if (!prev.has(target.key)) return []
+    const path: string[] = []
+    for (let k: string | null | undefined = target.key; k && k !== start.key && !allocated.has(k); k = prev.get(k)) {
+      path.push(k)
+    }
+    return path
+  }
+
+  /** Remove an ascendancy node and whatever in that ascendancy no longer reaches its start. */
+  withoutAscNode(allocated: ReadonlySet<string>, removed: string): Set<string> {
+    const asc = this.nodes.get(removed)?.ascendancyId
+    const start = asc ? this.ascStartFor(asc) : undefined
+    if (!asc || !start) return new Set(allocated)
+    const keep = new Set([start.key])
+    const queue = [start.key]
+    for (let i = 0; i < queue.length; i++) {
+      for (const nb of this.nodes.get(queue[i])?.adj ?? []) {
+        if (nb !== removed && allocated.has(nb) && !keep.has(nb)) {
+          keep.add(nb)
+          queue.push(nb)
+        }
+      }
+    }
+    return new Set(
+      [...allocated].filter((k) => this.nodes.get(k)?.ascendancyId !== asc || keep.has(k)),
+    )
   }
 
   /** Class index for a base class or ascendancy name, as the log prints it. */
@@ -301,12 +376,17 @@ export class TreeModel {
   }
 
   /** Stat lines of the given nodes with how often each occurs, most frequent first. */
-  statSummary(keys: Iterable<string>): { text: string; count: number }[] {
+  statSummary(
+    keys: Iterable<string>,
+    attributes: Readonly<Record<string, 'str' | 'dex' | 'int'>> = {},
+  ): { text: string; count: number }[] {
     const counts = new Map<string, number>()
     for (const key of keys) {
       const n = this.nodes.get(key)
       if (!n) continue
-      const lines = n.isAttribute ? ['+5 to any Attribute'] : n.stats
+      const pick = attributes[key]
+      const named = { str: 'Strength', dex: 'Dexterity', int: 'Intelligence' }
+      const lines = n.isAttribute ? [pick ? `+5 to ${named[pick]}` : '+5 to any Attribute'] : n.stats
       for (const s of lines) counts.set(s, (counts.get(s) ?? 0) + 1)
     }
     return [...counts.entries()]

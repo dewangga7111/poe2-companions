@@ -68,4 +68,40 @@ describe('TreeModel on the official export', () => {
     expect(plan.start.key).toBe(start.key)
     expect(plan.allocated.size).toBe(path.length + 1)
   })
+
+  it('numbers ascendancies by their slot, empty slots included', () => {
+    const ranger = model.classes[model.classIndexByName('Ranger')!]
+    expect(ranger.ascendancyList.map((a) => [a.id, a.name])).toEqual([
+      ['Ranger1', 'Deadeye'],
+      ['Ranger3', 'Pathfinder'],
+    ])
+    expect(model.ascendancy('Ranger3')?.index).toBe(3)
+    expect(model.ascStartFor('Ranger3')?.name).toBe('Pathfinder')
+  })
+
+  it('paths inside an ascendancy from its start and removes cut branches', () => {
+    const start = model.ascStartFor('Duelist1')!
+    // the node of that ascendancy farthest from its start
+    const dist = new Map([[start.key, 0]])
+    const queue = [start.key]
+    for (let i = 0; i < queue.length; i++) {
+      for (const nb of model.nodes.get(queue[i])!.adj) {
+        const n = model.nodes.get(nb)!
+        if (dist.has(nb) || n.ascendancyId !== 'Duelist1' || !n.pathable) continue
+        dist.set(nb, dist.get(queue[i])! + 1)
+        queue.push(nb)
+      }
+    }
+    const [farKey, farDist] = [...dist.entries()].sort((a, b) => b[1] - a[1])[0]
+    const path = model.ascPathTo(new Set(), model.nodes.get(farKey)!)
+    expect(path[0]).toBe(farKey)
+    expect(path).toHaveLength(farDist)
+    expect(path).not.toContain(start.key)
+    for (const k of path) expect(model.nodes.get(k)!.ascendancyId).toBe('Duelist1')
+
+    const taken = new Set(path)
+    const nearest = path[path.length - 1]
+    expect(model.withoutAscNode(taken, nearest).size).toBe(0)
+    expect(model.withoutAscNode(taken, farKey).size).toBe(path.length - 1)
+  })
 })

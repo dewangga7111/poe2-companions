@@ -135,6 +135,7 @@
     suffix: 'Suf',
     unique: 'Uniq',
     explicit: 'Exp',
+    pseudo: 'Total',
   }
 </script>
 
@@ -183,6 +184,30 @@
         </li>
       {/each}
     </ul>
+    <div class="extra">
+      <label class="muted small">
+        <input
+          type="checkbox"
+          checked={query.item_level !== null}
+          onchange={(e) => (query!.item_level = e.currentTarget.checked ? (item.item_level ?? 1) : null)}
+        />
+        Item level min
+      </label>
+      {#if query.item_level !== null}
+        <input class="min" type="number" min="1" max="100" bind:value={query.item_level} />
+      {/if}
+      <label class="muted small">
+        <input
+          type="checkbox"
+          checked={query.quality !== null}
+          onchange={(e) => (query!.quality = e.currentTarget.checked ? (item.quality ?? 0) : null)}
+        />
+        Quality min
+      </label>
+      {#if query.quality !== null}
+        <input class="min" type="number" min="0" max="30" bind:value={query.quality} />
+      {/if}
+    </div>
     <label class="muted small">
       <input type="checkbox" bind:checked={query.online_only} /> Hanya penjual online
     </label>
@@ -261,6 +286,14 @@
 </section>
 
 <style>
+  .extra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 4px 0;
+  }
+
   .row {
     display: flex;
     gap: 8px;

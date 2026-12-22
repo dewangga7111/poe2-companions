@@ -76,7 +76,11 @@ export const DEMO_PLAN = {
     '10364', '10909', '16489', '17248', '21280', '21746', '24647', '28050', '28556',
     '29517', '32701', '42500', '43691', '48401', '50986', '53960', '55342', '56045',
     '59881', '59915', '60505', '61196', '61312', '65009', '7741', '8975',
+    // Master at Arms start and a short path into it
+    '62386', '34463', '50042', '13437',
   ],
+  ascendancy: 'Duelist1',
+  attributes: { '10909': 'dex', '16489': 'dex', '28556': 'str', '17248': 'int' },
 }
 
 /** Parsed by poe-item from crates/poe-item/tests/items/; `?item=currency` picks the currency. */
@@ -110,7 +114,10 @@ export const demoQuery = (): ItemQuery => ({
   name: null,
   online_only: true,
   corrupted: true,
+  item_level: null,
+  quality: null,
   filters: [
+    { id: 'pseudo.pseudo_total_elemental_resistance', text: '+39% total Elemental Resistance', kind: 'pseudo', value: 39, min: 35, max: null, enabled: true },
     { id: 'enchant.x', text: '45% increased Elemental Damage with Attacks', kind: 'enchant', value: 45, min: 40, max: null, enabled: false },
     { id: 'fractured.x', text: 'Adds 10 to 273 Lightning Damage', kind: 'prefix', value: 141.5, min: 127.3, max: null, enabled: true },
     { id: 'explicit.y', text: 'Adds 24 to 51 Physical Damage', kind: 'prefix', value: 37.5, min: 33.7, max: null, enabled: true },

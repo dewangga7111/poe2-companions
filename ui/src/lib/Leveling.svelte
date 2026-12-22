@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte'
+  import { actBests, type ActBest } from './backend'
+  import { isDemo } from './demo'
   import { clock, describe, duration, log, parseGameTime } from './logStore.svelte'
 
   /** Older than this, the area time is history (game closed), not a live timer. */
@@ -41,6 +43,28 @@
     })
   })
   const totalActMs = $derived(acts.reduce((sum, a) => sum + a.ms, 0))
+
+  // personal best per act, refreshed when an act is added
+  let bests = $state.raw<Map<number, ActBest>>(new Map())
+  $effect(() => {
+    void session?.acts.length
+    if (isDemo()) {
+      bests = new Map([
+        [1, { act: 1, seconds: 3300, character: 'Old_Monk' }],
+        [2, { act: 2, seconds: 4100, character: 'Old_Monk' }],
+      ])
+      return
+    }
+    actBests()
+      .then((list) => (bests = new Map(list.map((b) => [b.act, b]))))
+      .catch(() => (bests = new Map()))
+  })
+
+  /** Signed gap to the best: `+2m 10d` slower, `-45d` faster. */
+  function gap(ms: number, best: ActBest) {
+    const d = ms - best.seconds * 1000
+    return `${d > 0 ? '+' : '-'}${duration(Math.abs(d))}`
+  }
   const deaths = $derived(session ? [...session.death_log].reverse() : [])
 
   const areaAge = $derived(
@@ -112,23 +136,33 @@
       {:else}
         <table>
           <thead>
-            <tr><th>Act</th><th>Waktu</th><th>Level masuk</th><th>Mulai</th></tr>
+            <tr><th>Act</th><th>Waktu</th><th>PB</th><th>Level masuk</th><th>Mulai</th></tr>
           </thead>
           <tbody>
             {#each acts as a (a.act)}
               <tr class={{ current: a.current }}>
                 <td>Act {a.act}</td>
                 <td class="num">{duration(a.ms)}</td>
+                <td class="num" title={bests.get(a.act) ? `PB ${duration(bests.get(a.act)!.seconds * 1000)} (${bests.get(a.act)!.character})` : ''}>
+                  {#if bests.get(a.act)}
+                    <span class={a.ms <= bests.get(a.act)!.seconds * 1000 ? 'ahead' : 'behind'}>
+                      {a.ms <= bests.get(a.act)!.seconds * 1000 ? '▲' : '▼'} {gap(a.ms, bests.get(a.act)!)}
+                    </span>
+                  {:else}<span class="muted">-</span>{/if}
+                </td>
                 <td class="num">{a.character_level_at_entry ?? '-'}</td>
                 <td class="muted">{clock(a.first_entered)}</td>
               </tr>
             {/each}
           </tbody>
           <tfoot>
-            <tr><td>Total</td><td class="num">{duration(totalActMs)}</td><td></td><td></td></tr>
+            <tr><td>Total</td><td class="num">{duration(totalActMs)}</td><td></td><td></td><td></td></tr>
           </tfoot>
         </table>
-        <p class="muted small">Hanya waktu di dalam game. Hideout dan map tidak dihitung.</p>
+        <p class="muted small">
+          Hanya waktu di dalam game. Hideout dan map tidak dihitung. PB = act tercepat yang sudah
+          selesai dari semua karakter (▲ lebih cepat, ▼ lebih lambat).
+        </p>
       {/if}
     </section>
 
@@ -190,6 +224,14 @@
 {/if}
 
 <style>
+  .ahead {
+    color: #52d1a0;
+  }
+
+  .behind {
+    color: var(--danger);
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

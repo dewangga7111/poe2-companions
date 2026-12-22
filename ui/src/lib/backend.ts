@@ -178,7 +178,8 @@ export const setHotkey = (hotkey: string) => invoke<HotkeyStatus>('set_hotkey', 
 // ---- copied items (crates/poe-item, src-tauri/src/item_watch.rs) ----
 
 export type Rarity = 'normal' | 'magic' | 'rare' | 'unique' | 'currency' | 'gem' | 'other'
-export type ModKind = 'implicit' | 'enchant' | 'rune' | 'prefix' | 'suffix' | 'unique' | 'explicit'
+/** `pseudo` is a trade-site total over several lines, only in search filters. */
+export type ModKind = 'implicit' | 'enchant' | 'rune' | 'prefix' | 'suffix' | 'unique' | 'explicit' | 'pseudo'
 export type DamageType = 'physical' | 'fire' | 'cold' | 'lightning' | 'chaos'
 
 export type Stat = {
@@ -264,6 +265,9 @@ export type ItemQuery = {
   filters: StatFilter[]
   online_only: boolean
   corrupted: boolean | null
+  /** Minimum item level and quality; null = any. */
+  item_level: number | null
+  quality: number | null
 }
 
 export type Listing = {
@@ -419,3 +423,7 @@ export type CraftFamily = { affix: Affix; group: string; tiers: CraftTier[] }
 
 export const craftBases = () => invoke<CraftBase[]>('craft_bases')
 export const craftPool = (base: string) => invoke<CraftFamily[]>('craft_pool', { base })
+
+/** Fastest finished time per act across characters (history.rs). */
+export type ActBest = { act: number; seconds: number; character: string }
+export const actBests = () => invoke<ActBest[]>('act_bests')

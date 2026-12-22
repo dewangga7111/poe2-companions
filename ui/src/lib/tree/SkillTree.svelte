@@ -6,7 +6,7 @@
   import PobImport, { type ImportResult } from './PobImport.svelte'
   import { treeCompare } from './compare.svelte'
   import { exportPobCode } from './pob'
-  import { draw, fitView, pick, toTree, type View } from './render'
+  import { draw, fitView, pick, toTree, type Attr, type View } from './render'
 
   const STORAGE_KEY = 'poe2c.tree.plan'
 
@@ -16,6 +16,10 @@
   let classIndex = $state(-1)
   let allocated = $state.raw<Set<string>>(new Set())
   let showAscendancy = $state(false)
+  /** Chosen ascendancy (`ascendancyId` of its nodes, such as `Duelist1`). */
+  let ascendancyId = $state<string | null>(null)
+  /** Attribute picked per allocated attribute node. */
+  let attributes = $state<Record<string, Attr>>({})
   let query = $state('')
   let hover = $state.raw<TreeNode | null>(null)
   let preview = $state.raw<Set<string>>(new Set())
@@ -27,7 +31,24 @@
 
   const start = $derived(model && classIndex >= 0 ? (model.startFor(classIndex) ?? null) : null)
   const matches = $derived(model ? model.search(query) : new Set<string>())
-  const planned = $derived(new Set([...allocated].filter((k) => k !== start?.key)))
+  const isAsc = (k: string) => !!model?.nodes.get(k)?.ascendancyId
+  // main-tree points in the order they were planned; the class start is free
+  const planned = $derived(new Set([...allocated].filter((k) => k !== start?.key && !isAsc(k))))
+  const planOrder = $derived(model ? [...planned].flatMap((k) => model!.nodes.get(k) ?? []) : [])
+  const ascPlanned = $derived(
+    [...allocated].filter((k) => isAsc(k) && model?.nodes.get(k)?.kind !== 'ascStart').length,
+  )
+  const ascendancyOptions = $derived(model && classIndex >= 0 ? model.classes[classIndex].ascendancyList : [])
+  const attrCounts = $derived.by(() => {
+    const c = { str: 0, dex: 0, int: 0, open: 0 }
+    for (const k of planned) {
+      if (!model?.nodes.get(k)?.isAttribute) continue
+      const a = attributes[k]
+      if (a) c[a]++
+      else c.open++
+    }
+    return c
+  })
 
   // ---- tracking: passives the game log says were taken, or a set sent from another page ----
   const source = $derived(treeCompare.source)
@@ -72,6 +93,8 @@
       level: source ? null : level,
       treeVersion: TREE_VERSION,
       nodes,
+      ascendancy: what === 'plan' ? (model.ascendancy(ascendancyId) ?? null) : null,
+      attributes: what === 'plan' ? attributes : {},
     })
     exported = { what, code }
     copied = false
@@ -93,13 +116,19 @@
     const node = (k: string) => model!.nodes.get(k)!
     return { done: done.length, offPlan: offPlan.map(node), next: next.map(node) }
   })
-  const summary = $derived(model ? model.statSummary(planned) : [])
+  const summary = $derived(model ? model.statSummary([...allocated].filter((k) => k !== start?.key), attributes) : [])
 
   // ---- persistence ----
   function save() {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ version: TREE_VERSION, classIndex, allocated: [...allocated] }),
+      JSON.stringify({
+        version: TREE_VERSION,
+        classIndex,
+        allocated: [...allocated],
+        ascendancy: ascendancyId,
+        attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => allocated.has(k))),
+      }),
     )
   }
 
@@ -110,6 +139,8 @@
       if (saved?.version !== TREE_VERSION) return
       classIndex = saved.classIndex ?? -1
       allocated = new Set((saved.allocated as string[]).filter((k) => m.nodes.has(k)))
+      ascendancyId = saved.ascendancy ?? null
+      attributes = saved.attributes ?? {}
     } catch {
       // ignore a broken saved plan
     }
@@ -121,6 +152,8 @@
     classIndex = index
     const s = model.startFor(index)
     allocated = s ? new Set([s.key]) : new Set()
+    ascendancyId = null
+    attributes = {}
     preview = new Set()
     save()
     if (s) centerOn(s, 0.12)
@@ -128,15 +161,62 @@
 
   function reset() {
     allocated = start ? new Set([start.key]) : new Set()
+    attributes = {}
+    if (ascendancyId) chooseAscendancy(ascendancyId)
     save()
+  }
+
+  /** Switch ascendancy: drop the old ascendancy's nodes and take the new start. */
+  function chooseAscendancy(id: string | null) {
+    if (!model) return
+    const kept = [...allocated].filter((k) => !isAsc(k))
+    const s = id ? model.ascStartFor(id) : undefined
+    allocated = new Set(s ? [...kept, s.key] : kept)
+    ascendancyId = s ? id : null
+    if (s) {
+      showAscendancy = true
+      fit()
+      centerOn(s, 0.12)
+    }
+    save()
+  }
+
+  /** Right click on an allocated attribute node: none, Str, Dex, Int, none ... */
+  function cycleAttribute(n: TreeNode) {
+    if (!n.isAttribute || !allocated.has(n.key)) return
+    const order: (Attr | undefined)[] = [undefined, 'str', 'dex', 'int']
+    const next = order[(order.indexOf(attributes[n.key]) + 1) % order.length]
+    const copy = { ...attributes }
+    if (next) copy[n.key] = next
+    else delete copy[n.key]
+    attributes = copy
+    save()
+  }
+
+  /** Keys a click would add, in planned order (nearest first). */
+  function pathFor(n: TreeNode): string[] {
+    if (!model || !start) return []
+    if (n.ascendancyId) {
+      return n.ascendancyId === ascendancyId ? model.ascPathTo(allocated, n).reverse() : []
+    }
+    return model.pathTo(allocated, start, n).reverse()
   }
 
   function toggle(n: TreeNode) {
     if (!model || !start) return
+    if (n.ascendancyId && n.ascendancyId !== ascendancyId) {
+      chooseAscendancy(n.ascendancyId)
+      return
+    }
     if (allocated.has(n.key)) {
-      allocated = model.withoutNode(allocated, start, n.key)
+      if (n === start || n.kind === 'ascStart') return
+      // keep the planned order: filter the old list instead of rebuilding it
+      const keep = n.ascendancyId
+        ? model.withoutAscNode(allocated, n.key)
+        : model.withoutNode(allocated, start, n.key)
+      allocated = new Set([...allocated].filter((k) => keep.has(k) || (!n.ascendancyId && isAsc(k))))
     } else {
-      const path = model.pathTo(allocated, start, n)
+      const path = pathFor(n)
       if (path.length === 0) return
       allocated = new Set([...allocated, ...path])
     }
@@ -144,15 +224,26 @@
     save()
   }
 
-  function importNodes(nodes: string[], className: string | null): ImportResult {
+  function importNodes(
+    nodes: string[],
+    className: string | null,
+    picks?: Record<string, Attr>,
+  ): ImportResult {
     if (!model) return { ok: false, note: 'Data tree belum siap.' }
     const plan = model.planFromNodes(nodes, className)
+    const ascNode = nodes.map((k) => model!.nodes.get(k)).find((n) => n?.ascendancyId)
     if (!plan) return { ok: false, note: 'Tidak bisa menentukan class dari build ini.' }
     if (plan.allocated.size <= 1) {
       return { ok: false, note: `Tidak ada node yang cocok dengan tree ${TREE_VERSION}.` }
     }
     classIndex = plan.classIndex
     allocated = plan.allocated
+    ascendancyId = ascNode?.ascendancyId ?? null
+    if (ascendancyId) {
+      const s = model.ascStartFor(ascendancyId)
+      if (s) allocated = new Set([...allocated, s.key])
+    }
+    attributes = picks ?? {}
     preview = new Set()
     save()
     fit()
@@ -174,7 +265,7 @@
   // ---- canvas plumbing ----
   $effect(() => {
     // redraw whenever anything drawn changes; Svelte batches these updates already
-    const state = { allocated, preview, matches, fromLog, hover, showAscendancy }
+    const state = { allocated, preview, matches, fromLog, hover, showAscendancy, attributes }
     const v = view
     const m = model
     if (!m || !v || !canvas) return
@@ -223,13 +314,13 @@
     const n = pick(model, view, { showAscendancy }, x, y)
     if (n !== hover) {
       hover = n
-      preview = n && start ? new Set(model.pathTo(allocated, start, n)) : new Set()
+      preview = n ? new Set(pathFor(n)) : new Set()
     }
     tip = n ? { x, y } : null
   }
 
   function onPointerUp(e: PointerEvent) {
-    if (drag && !drag.moved && hover) toggle(hover)
+    if (e.button === 0 && drag && !drag.moved && hover) toggle(hover)
     drag = null
     canvas.releasePointerCapture(e.pointerId)
   }
@@ -286,6 +377,12 @@
             <option value={c.index}>{c.name}</option>
           {/each}
         </select>
+        {#if ascendancyOptions.length}
+          <select value={ascendancyId ?? ''} onchange={(e) => chooseAscendancy(e.currentTarget.value || null)}>
+            <option value="">— Ascendancy —</option>
+            {#each ascendancyOptions as a (a.id)}<option value={a.id}>{a.name}</option>{/each}
+          </select>
+        {/if}
         {#if logClass !== null && logClass !== classIndex}
           <button onclick={() => chooseClass(logClass!)}>
             Pakai class dari log ({model?.classes[logClass].name})
@@ -306,6 +403,10 @@
           onpointerdown={onPointerDown}
           onpointermove={onPointerMove}
           onpointerup={onPointerUp}
+          oncontextmenu={(e) => {
+            e.preventDefault()
+            if (hover) cycleAttribute(hover)
+          }}
           onpointerleave={() => {
             hover = null
             preview = new Set()
@@ -319,7 +420,12 @@
             <div class="name">{hover.kind === 'start' ? model?.startLabel(hover) : hover.name}</div>
             <div class="kind">{kindLabel(hover)}</div>
             {#if hover.isAttribute}
-              <div class="stats">+5 Strength / Dexterity / Intelligence (pilih satu)</div>
+              <div class="stats">
+                {attributes[hover.key]
+                  ? `+5 ${{ str: 'Strength', dex: 'Dexterity', int: 'Intelligence' }[attributes[hover.key]]}`
+                  : '+5 Strength / Dexterity / Intelligence (pilih satu)'}
+              </div>
+              {#if allocated.has(hover.key)}<div class="hint">Klik kanan: ganti atribut</div>{/if}
             {:else if hover.stats.length}
               <div class="stats">{hover.stats.join('\n')}</div>
             {/if}
@@ -339,7 +445,33 @@
       <section>
         <h3>Rencana</h3>
         {#if start}
-          <p><b class="gold">{planned.size}</b> poin · {model?.classes[classIndex]?.name}</p>
+          <p>
+            <b class="gold">{planned.size}</b> poin · {model?.classes[classIndex]?.name}
+            {#if ascendancyId}
+              · {model?.ascendancy(ascendancyId)?.name} <b class={{ gold: ascPlanned <= 8, over: ascPlanned > 8 }}>{ascPlanned}/8</b>
+            {/if}
+          </p>
+          {#if attrCounts.str + attrCounts.dex + attrCounts.int + attrCounts.open}
+            <p class="muted small">
+              Atribut: +{attrCounts.str * 5} Str, +{attrCounts.dex * 5} Dex, +{attrCounts.int * 5} Int
+              {#if attrCounts.open}· {attrCounts.open} node belum dipilih (klik kanan){/if}
+            </p>
+          {/if}
+          {#if planned.size}
+            <details>
+              <summary class="muted small">Urutan poin ({planned.size})</summary>
+              <ol class="order">
+                {#each planOrder as n (n.key)}
+                  <li class={{ done: fromLog.has(n.key) }}>
+                    <button class="link" onclick={() => centerOn(n, 0.25)}>
+                      {n.isAttribute && attributes[n.key] ? `${n.name} (${attributes[n.key]})` : n.name}
+                    </button>
+                  </li>
+                {/each}
+              </ol>
+              <p class="muted small">Urutan klik saat menyusun rencana. Yang sudah diambil (log) dicoret.</p>
+            </details>
+          {/if}
         {:else}
           <p class="muted">Pilih class, lalu klik node untuk menyusun rencana.</p>
         {/if}
@@ -420,6 +552,23 @@
 {/if}
 
 <style>
+  .order {
+    max-height: 220px;
+    overflow: auto;
+    margin: 4px 0;
+    padding-left: 26px;
+    font-size: 12px;
+  }
+
+  .order li.done button {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+
+  .over {
+    color: var(--danger);
+  }
+
   .buttons {
     display: flex;
     gap: 6px;

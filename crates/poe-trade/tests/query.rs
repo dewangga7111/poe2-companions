@@ -84,9 +84,20 @@ fn default_query_for_a_rare_ring() {
         .find(|f| f.text == "+15% to Cold Resistance")
         .unwrap();
     assert_eq!(cold.id.as_deref(), Some("explicit.stat_4220027924"));
-    assert!(cold.enabled);
     assert_eq!(cold.value, Some(15.0));
     assert_eq!(cold.min, Some(13.0));
+    // the implicit all-res and the cold suffix go into one total instead
+    assert!(!cold.enabled);
+    let res = &q.filters[0];
+    assert_eq!(res.kind, ModKind::Pseudo);
+    assert_eq!(
+        res.id.as_deref(),
+        Some("pseudo.pseudo_total_elemental_resistance")
+    );
+    assert_eq!(res.value, Some(8.0 * 3.0 + 15.0));
+    assert_eq!(res.min, Some(35.0));
+    assert!(res.enabled);
+    assert_eq!(res.text, "+39% total Elemental Resistance");
 
     let implicit = q
         .filters
@@ -100,6 +111,10 @@ fn default_query_for_a_rare_ring() {
     assert_eq!(body["query"]["type"], "Prismatic Ring");
     assert_eq!(body["query"]["status"]["option"], "online");
     assert_eq!(body["sort"]["price"], "asc");
+    assert!(
+        body["query"].get("filters").is_none(),
+        "no item level or quality by default"
+    );
     let sent = body["query"]["stats"][0]["filters"].as_array().unwrap();
     assert_eq!(
         sent.len(),
@@ -156,4 +171,45 @@ fn magic_item_base_comes_from_the_name_line() {
     let (stats, bases) = indexes();
     let q = default_query(&item("magic_belt_implicit.txt"), &stats, &bases);
     assert_eq!(q.base.as_deref(), Some("Heavy Belt"));
+}
+
+#[test]
+fn item_level_and_quality_go_in_type_filters() {
+    let (stats, bases) = indexes();
+    let mut q = default_query(&item("crossbow_everything.txt"), &stats, &bases);
+    q.item_level = Some(80);
+    q.quality = Some(20);
+    let body = q.to_json();
+    let f = &body["query"]["filters"];
+    assert_eq!(f["type_filters"]["filters"]["ilvl"]["min"], 80);
+    assert_eq!(f["type_filters"]["filters"]["quality"]["min"], 20);
+    // corrupted stays next to them
+    assert_eq!(f["misc_filters"]["filters"]["corrupted"]["option"], "true");
+}
+
+#[test]
+fn single_resistance_offers_a_total_switched_off() {
+    let (stats, bases) = indexes();
+    let text = "Item Class: Boots\nRarity: Rare\nGale Stride\nLeather Shoes\n--------\nItem Level: 70\n--------\n+30% to Fire Resistance\n+20% to Chaos Resistance\n+50 to maximum Life\n+10 to maximum Life\n";
+    let q = default_query(&poe_item::parse_item(text).unwrap(), &stats, &bases);
+    let res = q
+        .filters
+        .iter()
+        .find(|f| f.id.as_deref() == Some("pseudo.pseudo_total_elemental_resistance"))
+        .unwrap();
+    assert_eq!(res.value, Some(30.0), "chaos is not elemental");
+    assert!(!res.enabled);
+    let life = q
+        .filters
+        .iter()
+        .find(|f| f.id.as_deref() == Some("pseudo.pseudo_total_life"))
+        .unwrap();
+    assert_eq!(life.value, Some(60.0));
+    assert!(life.enabled, "two life lines");
+    assert!(
+        q.filters
+            .iter()
+            .filter(|f| f.text.ends_with("to maximum Life"))
+            .all(|f| !f.enabled)
+    );
 }

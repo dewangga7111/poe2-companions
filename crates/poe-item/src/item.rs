@@ -51,6 +51,8 @@ pub enum ModKind {
     Unique,
     /// Explicit mod from Ctrl+C text, where prefix or suffix is not shown.
     Explicit,
+    /// A total the trade site computes over several lines (never parsed from item text).
+    Pseudo,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

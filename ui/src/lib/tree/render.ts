@@ -19,7 +19,11 @@ export type Highlight = {
   fromLog: ReadonlySet<string>
   hover: TreeNode | null
   showAscendancy: boolean
+  /** Attribute picked on an allocated attribute node. */
+  attributes?: Readonly<Record<string, Attr>>
 }
+
+export type Attr = 'str' | 'dex' | 'int'
 
 const COLOR = {
   bg: '#0b0a09',
@@ -141,6 +145,15 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
     if (h.fromLog.has(n.key)) ring(COLOR.log, Math.max(2, 10 * v.scale), 2)
     if (h.matches.has(n.key)) ring(COLOR.match, Math.max(4, 22 * v.scale), 2)
     if (n === h.hover) ring('#fff', 3, 2)
+
+    const attr = n.isAttribute ? h.attributes?.[n.key] : undefined
+    if (attr && h.allocated.has(n.key) && r >= 5) {
+      ctx.fillStyle = '#1a140c'
+      ctx.font = `bold ${Math.round(r * 1.2)}px system-ui, sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(attr === 'str' ? 'S' : attr === 'dex' ? 'D' : 'I', x, y + 0.5)
+    }
   }
 
   drawLabels(ctx, model, v, h)

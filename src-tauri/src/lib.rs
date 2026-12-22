@@ -97,6 +97,7 @@ pub fn run() {
             trade::is_exchange_item,
             history::history,
             history::passive_timelines,
+            history::act_bests,
             account::account_settings,
             account::set_account_settings,
             account::account_status,

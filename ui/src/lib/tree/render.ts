@@ -73,7 +73,8 @@ export type Attr = 'str' | 'dex' | 'int'
 
 const COLOR = {
   bg: '#0b0a09',
-  edge: '#3b342b',
+  edge: '#5c5243',
+  edgeLog: '#3f9e7b',
   edgePreview: '#7fd07f',
   edgeAlloc: '#e9cf7a',
   normal: '#8a7f6c',
@@ -126,8 +127,12 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
   ctx.fillStyle = COLOR.bg
   ctx.fillRect(0, 0, v.width, v.height)
 
-  const lineWidth = Math.max(1, 14 * v.scale)
+  const lineWidth = Math.max(1.5, 14 * v.scale)
   const base: Edge[] = []
+  const logged: Edge[] = []
+  // the log never lists the class start, but the taken path begins there
+  const inLog = (n: TreeNode) =>
+    h.fromLog.has(n.key) || n.kind === 'start' || n.kind === 'ascStart'
   const preview: Edge[] = []
   const alloc: Edge[] = []
   for (const e of model.edges) {
@@ -136,6 +141,8 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
     const ib = h.allocated.has(e.b.key)
     if (ia && ib) alloc.push(e)
     else if ((ia || h.preview.has(e.a.key)) && (ib || h.preview.has(e.b.key))) preview.push(e)
+    else if (inLog(e.a) && inLog(e.b) && (h.fromLog.has(e.a.key) || h.fromLog.has(e.b.key)))
+      logged.push(e)
     else base.push(e)
   }
   const stroke = (list: Edge[], color: string, width: number) => {
@@ -147,6 +154,7 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
     ctx.stroke()
   }
   stroke(base, COLOR.edge, lineWidth)
+  stroke(logged, COLOR.edgeLog, lineWidth * 1.4)
   stroke(preview, COLOR.edgePreview, lineWidth * 1.4)
   stroke(alloc, COLOR.edgeAlloc, lineWidth * 1.6)
 

@@ -1,4 +1,5 @@
 mod account;
+mod builds;
 mod craft;
 mod history;
 mod hotkey;
@@ -64,6 +65,9 @@ pub fn run() {
             app.manage(std::sync::Arc::new(craft::CraftState::new(
                 app.path().app_cache_dir()?,
             )));
+            app.manage(builds::BuildsState(
+                app.path().app_data_dir()?.join("builds"),
+            ));
             window::create_main(app.handle())?;
             tray::create(app.handle())?;
             log_watch::start(app.handle());
@@ -110,6 +114,11 @@ pub fn run() {
             account::account_character,
             craft::craft_bases,
             craft::craft_pool,
+            craft::gem_names,
+            builds::builds_list,
+            builds::build_import,
+            builds::build_delete,
+            builds::build_open_link,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

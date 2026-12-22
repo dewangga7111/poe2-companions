@@ -1,26 +1,48 @@
 {
-"Metadata/Items/Rings/RingDemigods1": {
-"domain": "item",
-"item_class": "Ring",
-"name": "Golden Hoop",
-"drop_level": 12,
-"release_state": "unique_only",
-"tags": [
-"not_for_sale",
-"demigods",
-"ring",
-"default"
-]
-},
-"Metadata/Items/Rings/FourRing3": {
-"domain": "item",
-"item_class": "Ring",
-"name": "Ruby Ring",
-"drop_level": 8,
-"release_state": "released",
-"tags": [
-"ring",
-"default"
-]
-}
+ "Metadata/Items/Rings/RingDemigods1": {
+  "domain": "item",
+  "item_class": "Ring",
+  "name": "Golden Hoop",
+  "drop_level": 12,
+  "release_state": "unique_only",
+  "tags": [
+   "not_for_sale",
+   "demigods",
+   "ring",
+   "default"
+  ]
+ },
+ "Metadata/Items/Rings/FourRing3": {
+  "domain": "item",
+  "item_class": "Ring",
+  "name": "Ruby Ring",
+  "drop_level": 8,
+  "release_state": "released",
+  "tags": [
+   "ring",
+   "default"
+  ]
+ },
+ "Metadata/Items/Gems/SupportGemMartialTempoTwo": {
+  "domain": "undefined",
+  "item_class": "Support Skill Gem",
+  "name": "Rapid Attacks II",
+  "drop_level": 1,
+  "release_state": "released",
+  "tags": [
+   "gem",
+   "default"
+  ]
+ },
+ "Metadata/Items/Gems/SkillGemChargedSlash": {
+  "domain": "undefined",
+  "item_class": "Active Skill Gem",
+  "name": "Charged Slash",
+  "drop_level": 1,
+  "release_state": "released",
+  "tags": [
+   "gem",
+   "default"
+  ]
+ }
 }

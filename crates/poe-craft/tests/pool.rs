@@ -87,3 +87,19 @@ fn desecrated_mods_come_after_the_normal_pool() {
     assert_eq!(cold.affix, Affix::Suffix);
     assert_eq!(cold.tiers[0].level, 65);
 }
+
+#[test]
+fn gem_names_come_from_base_items() {
+    let d = data();
+    assert_eq!(
+        d.gem_name("Metadata/Items/Gems/SupportGemMartialTempoTwo"),
+        Some("Rapid Attacks II")
+    );
+    assert_eq!(
+        d.gem_name("Metadata/Items/Gems/SkillGemChargedSlash"),
+        Some("Charged Slash")
+    );
+    assert_eq!(d.gem_name("Metadata/Items/Rings/FourRing3"), None);
+    // gems are not craftable bases
+    assert!(d.base("Charged Slash").is_none());
+}

@@ -15,6 +15,7 @@
   import PriceCheck from './lib/PriceCheck.svelte'
   import Character from './lib/Character.svelte'
   import Crafting from './lib/Crafting.svelte'
+  import BuildGuide from './lib/BuildGuide.svelte'
   import { nav } from './lib/nav.svelte'
 
   type Page = { id: string; label: string; phase: number; blurb: string }
@@ -24,6 +25,7 @@
     { id: 'leveling', label: 'Leveling', phase: 1, blurb: 'Karakter, area, waktu per act, death, dan passive dari Client.txt.' },
     { id: 'trade', label: 'Trade', phase: 1, blurb: 'Whisper dan permintaan trade dari Client.txt.' },
     { id: 'tree', label: 'Skill Tree', phase: 2, blurb: 'Planner passive tree, ditandai dengan passive yang tercatat di log.' },
+    { id: 'build', label: 'Build Guide', phase: 7, blurb: 'Build dari file .build: skill + support, gear target per level, dan passive tree.' },
     { id: 'price', label: 'Price Check', phase: 3, blurb: 'Item yang di-copy di game (Ctrl+C): mod, tier, DPS.' },
     { id: 'mapping', label: 'Mapping', phase: 4, blurb: 'Run map dari Client.txt: waktu di dalam map, portal, death.' },
     { id: 'character', label: 'Karakter', phase: 5, blurb: 'Timeline passive per level dari log, dan karakter dari akun PoE (OAuth).' },
@@ -96,6 +98,8 @@
       <Mapping />
     {:else if nav.page === 'character'}
       <Character />
+    {:else if nav.page === 'build'}
+      <BuildGuide />
     {:else if nav.page === 'craft'}
       <Crafting />
     {:else if nav.page === 'settings'}

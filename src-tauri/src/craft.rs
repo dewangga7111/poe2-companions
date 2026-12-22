@@ -104,3 +104,20 @@ pub async fn craft_pool(
     })
     .await
 }
+
+/// Display names for gem metadata paths (from RePoE base items); unknown ids are left out.
+#[tauri::command]
+pub async fn gem_names(
+    state: State<'_, Arc<CraftState>>,
+    ids: Vec<String>,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    let state = state.inner().clone();
+    blocking(move || {
+        let data = state.data()?;
+        Ok(ids
+            .into_iter()
+            .filter_map(|id| data.gem_name(&id).map(|n| (id.clone(), n.to_owned())))
+            .collect())
+    })
+    .await
+}

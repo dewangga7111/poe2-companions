@@ -5,7 +5,7 @@
 //! 0/1 spawn weights, not the real ones, so every tier that can roll counts
 //! the same here: probabilities built on this are estimates.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +106,8 @@ struct Mod {
 pub struct CraftData {
     bases: Vec<Base>,
     mods: Vec<Mod>,
+    /// Display names of skill and support gems by metadata path.
+    gems: HashMap<String, String>,
 }
 
 #[derive(Deserialize)]
@@ -198,6 +200,12 @@ impl CraftData {
             })
             .collect();
 
+        let gems = raw_bases
+            .iter()
+            .filter(|(_, b)| b.item_class.ends_with("Skill Gem") && !b.name.is_empty())
+            .map(|(id, b)| (id.clone(), b.name.clone()))
+            .collect();
+
         let mut seen = HashSet::new();
         let mut bases: Vec<Base> = raw_bases
             .into_values()
@@ -217,7 +225,13 @@ impl CraftData {
         bases.sort_by(|a, b| {
             (&a.item_class, a.drop_level, &a.name).cmp(&(&b.item_class, b.drop_level, &b.name))
         });
-        Ok(Self { bases, mods })
+        Ok(Self { bases, mods, gems })
+    }
+
+    /// Name of a gem by metadata path, such as `Rapid Attacks II` for
+    /// `Metadata/Items/Gems/SupportGemMartialTempoTwo`.
+    pub fn gem_name(&self, id: &str) -> Option<&str> {
+        self.gems.get(id).map(String::as_str)
     }
 
     pub fn bases(&self) -> &[Base] {

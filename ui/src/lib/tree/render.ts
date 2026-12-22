@@ -21,6 +21,8 @@ export type Highlight = {
   showAscendancy: boolean
   /** Attribute picked on an allocated attribute node. */
   attributes?: Readonly<Record<string, Attr>>
+  /** Weapon set (1 or 2) of passives that only count with that set. */
+  weaponSets?: Readonly<Record<string, number>>
   /** Node icons; drawn once nodes are big enough on screen. */
   icons?: Icons | null
 }
@@ -89,6 +91,8 @@ const COLOR = {
   preview: '#9be59b',
   match: '#3ee0ff',
   log: '#52d1a0',
+  set1: '#e0894a',
+  set2: '#8fa3ff',
 }
 
 export const toScreen = (v: View, x: number, y: number): [number, number] => [
@@ -221,6 +225,25 @@ export function draw(ctx: CanvasRenderingContext2D, model: TreeModel, v: View, h
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(attr === 'str' ? 'S' : attr === 'dex' ? 'D' : 'I', x, y + 0.5)
+    }
+
+    const set = h.weaponSets?.[n.key]
+    if (set && h.allocated.has(n.key)) {
+      // badge on the upper right; the number once there is room for it
+      const br = Math.max(3, r * 0.45)
+      const bx = x + r * 0.75
+      const by = y - r * 0.75
+      ctx.beginPath()
+      ctx.arc(bx, by, br, 0, Math.PI * 2)
+      ctx.fillStyle = set === 1 ? COLOR.set1 : COLOR.set2
+      ctx.fill()
+      if (br >= 5) {
+        ctx.fillStyle = '#1a140c'
+        ctx.font = `bold ${Math.round(br * 1.4)}px system-ui, sans-serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(String(set), bx, by + 0.5)
+      }
     }
   }
 

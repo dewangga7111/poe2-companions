@@ -1,0 +1,194 @@
+{
+ "name": "Demo - Lightning Duelist",
+ "author": "demo",
+ "link": "https://example.com/demo-build",
+ "ascendancy": "Duelist1",
+ "passives": [
+  {
+   "id": "attack_speed25"
+  },
+  {
+   "id": "dexterity31"
+  },
+  {
+   "id": "dexterity33"
+  },
+  {
+   "id": "intelligence4",
+   "weapon_set": 1
+  },
+  {
+   "id": "dexterity21"
+  },
+  {
+   "id": "dexterity11"
+  },
+  {
+   "id": "dexterity5",
+   "weapon_set": 1
+  },
+  {
+   "id": "dexterity20"
+  },
+  {
+   "id": "strength43"
+  },
+  {
+   "id": "dexterity38",
+   "weapon_set": 1
+  },
+  {
+   "id": "dexterity39"
+  },
+  {
+   "id": "dexterity27"
+  },
+  {
+   "id": "dexterity10",
+   "weapon_set": 2
+  },
+  {
+   "id": "dexterity23_"
+  },
+  {
+   "id": "duelist597"
+  },
+  {
+   "id": "intelligence5",
+   "weapon_set": 2
+  },
+  {
+   "id": "intelligence3"
+  },
+  {
+   "id": "dexterity6"
+  },
+  {
+   "id": "dexterity28"
+  },
+  {
+   "id": "projectiles18"
+  },
+  {
+   "id": "dexterity19"
+  },
+  {
+   "id": "intelligence10"
+  },
+  {
+   "id": "dexterity22"
+  },
+  {
+   "id": "dexterity36"
+  },
+  {
+   "id": "dexterity26"
+  },
+  {
+   "id": "intelligence9"
+  },
+  {
+   "id": "AscendancyDuelist1Start"
+  },
+  {
+   "id": "AscendancyDuelist1Style1Choice1Small3"
+  },
+  {
+   "id": "AscendancyDuelist1ThreeWeaponSetsNode_"
+  },
+  {
+   "id": "AscendancyDuelist1Style3Choice3Notable3"
+  }
+ ],
+ "skills": [
+  {
+   "id": "Metadata/Items/Gems/SkillGemChargedSlash",
+   "support_skills": [
+    {
+     "id": "Metadata/Items/Gems/SupportGemLightningInfusion"
+    },
+    {
+     "id": "Metadata/Items/Gems/SupportGemRageThree"
+    },
+    {
+     "id": "Metadata/Items/Gems/SupportGemMartialTempoTwo"
+    }
+   ]
+  },
+  {
+   "id": "Metadata/Items/Gems/SkillGemBloodiedBlade",
+   "support_skills": [
+    {
+     "id": "Metadata/Items/Gems/SupportGemDefensiveStance"
+    }
+   ]
+  },
+  {
+   "id": "Metadata/Items/Gems/SkillGemWarBanner",
+   "level_interval": [
+    10,
+    100
+   ],
+   "support_skills": [
+    {
+     "id": "Metadata/Items/Gems/SupportGemPersistenceTwo"
+    }
+   ]
+  },
+  {
+   "id": "Metadata/Items/Gems/SkillGemBerserk",
+   "level_interval": [
+    58,
+    100
+   ],
+   "support_skills": [
+    {
+     "id": "Metadata/Items/Gems/SupportGemVitalityTwo"
+    }
+   ]
+  }
+ ],
+ "inventory_slots": [
+  {
+   "inventory_id": "Weapon1",
+   "additional_text": "Greatsword\n1. +3 to Level of all Melee Skills\n2. 120% increased Physical Damage",
+   "level_interval": [
+    70,
+    100
+   ]
+  },
+  {
+   "inventory_id": "Helm1",
+   "additional_text": "Warmonger Greathelm\n1. +150 to maximum Life\n2. +30% to Lightning Resistance",
+   "level_interval": [
+    60,
+    100
+   ]
+  },
+  {
+   "inventory_id": "Ring1",
+   "additional_text": "Amethyst Ring\n1. +60 to maximum Life\n2. +30% to Cold Resistance",
+   "level_interval": [
+    20,
+    100
+   ]
+  },
+  {
+   "inventory_id": "Boots1",
+   "additional_text": "Bastion Sabatons\n1. 30% increased Movement Speed",
+   "level_interval": [
+    55,
+    100
+   ]
+  },
+  {
+   "inventory_id": "Flask1",
+   "additional_text": "Lesser Life Flask",
+   "level_interval": [
+    1,
+    100
+   ]
+  }
+ ],
+ "file": "Demo - Lightning Duelist.json"
+}

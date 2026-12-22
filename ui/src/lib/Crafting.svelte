@@ -5,6 +5,7 @@
   import demoCraft from './demo-craft.json'
   import { isDemo } from './demo'
   import { items } from './itemStore.svelte'
+  import { craftRequest } from './craftRequest.svelte'
 
   let bases = $state.raw<CraftBase[]>([])
   let baseName = $state('')
@@ -87,6 +88,22 @@
 
   /** `+(10-19) to maximum Life` and `+15 to maximum Life` both become `+# to maximum Life`. */
   const template = (s: string) => s.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, '#').replace(/\d+(\.\d+)?/g, '#')
+
+  // a base sent from another page (build guide gear)
+  $effect(() => {
+    const wanted = craftRequest.base
+    if (!wanted || bases.length === 0) return
+    craftRequest.base = null
+    const w = wanted.toLowerCase()
+    const base = bases.find((b) => b.name.toLowerCase() === w) ?? bases.find((b) => w.endsWith(b.name.toLowerCase()))
+    if (!base) {
+      note = `Base "${wanted}" tidak ada di data crafting (mungkin unique atau nama umum).`
+      return
+    }
+    note = null
+    baseName = base.name
+    loadPool(base.name)
+  })
 
   /** Fill base, item level and present mods from the last item copied in game. */
   async function useCopied(copied: Item) {

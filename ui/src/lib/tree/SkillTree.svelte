@@ -5,6 +5,7 @@
   import { TREE_VERSION, TreeModel, type TreeNode } from './model'
   import PobImport, { type ImportResult } from './PobImport.svelte'
   import { treeCompare } from './compare.svelte'
+  import { treePlan } from './planRequest.svelte'
   import { exportPobCode } from './pob'
   import { draw, fitView, loadIcons, pick, toTree, type Attr, type Icons, type View } from './render'
 
@@ -21,6 +22,10 @@
   let ascendancyId = $state<string | null>(null)
   /** Attribute picked per allocated attribute node. */
   let attributes = $state<Record<string, Attr>>({})
+  /** Weapon set (1 or 2) per allocated node that only counts with that set. */
+  let weaponSets = $state<Record<string, number>>({})
+  /** What the last import from another page did. */
+  let planNote = $state<string | null>(null)
   let query = $state('')
   let hover = $state.raw<TreeNode | null>(null)
   let preview = $state.raw<Set<string>>(new Set())
@@ -117,6 +122,11 @@
     const node = (k: string) => model!.nodes.get(k)!
     return { done: done.length, offPlan: offPlan.map(node), next: next.map(node) }
   })
+  const weaponCounts = $derived.by(() => {
+    const c = { 1: 0, 2: 0 } as Record<number, number>
+    for (const [k, v] of Object.entries(weaponSets)) if (allocated.has(k) && (v === 1 || v === 2)) c[v]++
+    return c
+  })
   const summary = $derived(model ? model.statSummary([...allocated].filter((k) => k !== start?.key), attributes) : [])
 
   // ---- persistence ----
@@ -129,6 +139,7 @@
         allocated: [...allocated],
         ascendancy: ascendancyId,
         attributes: Object.fromEntries(Object.entries(attributes).filter(([k]) => allocated.has(k))),
+        weaponSets: Object.fromEntries(Object.entries(weaponSets).filter(([k]) => allocated.has(k))),
       }),
     )
   }
@@ -142,6 +153,7 @@
       allocated = new Set((saved.allocated as string[]).filter((k) => m.nodes.has(k)))
       ascendancyId = saved.ascendancy ?? null
       attributes = saved.attributes ?? {}
+      weaponSets = saved.weaponSets ?? {}
     } catch {
       // ignore a broken saved plan
     }
@@ -155,6 +167,7 @@
     allocated = s ? new Set([s.key]) : new Set()
     ascendancyId = null
     attributes = {}
+    weaponSets = {}
     preview = new Set()
     save()
     if (s) centerOn(s, 0.12)
@@ -163,6 +176,8 @@
   function reset() {
     allocated = start ? new Set([start.key]) : new Set()
     attributes = {}
+    weaponSets = {}
+    planNote = null
     if (ascendancyId) chooseAscendancy(ascendancyId)
     save()
   }
@@ -229,6 +244,7 @@
     nodes: string[],
     className: string | null,
     picks?: Record<string, Attr>,
+    sets?: Record<string, number>,
   ): ImportResult {
     if (!model) return { ok: false, note: 'Data tree belum siap.' }
     const plan = model.planFromNodes(nodes, className)
@@ -245,6 +261,8 @@
       if (s) allocated = new Set([...allocated, s.key])
     }
     attributes = picks ?? {}
+    weaponSets = sets ?? {}
+    planNote = null
     preview = new Set()
     save()
     fit()
@@ -263,10 +281,34 @@
     view = fitView(model, { showAscendancy }, view.width, view.height, view.dpr)
   }
 
+  // a plan sent from another page (build guide)
+  $effect(() => {
+    const req = treePlan.request
+    const m = model
+    if (!req || !m || !view) return
+    treePlan.request = null
+    const keys: string[] = []
+    const sets: Record<string, number> = {}
+    let missing = 0
+    for (const id of req.ids) {
+      const n = m.byId.get(id)
+      if (!n) {
+        missing++
+        continue
+      }
+      keys.push(n.key)
+      if (req.weaponSets[id]) sets[n.key] = req.weaponSets[id]
+    }
+    const res = importNodes(keys, req.className, {}, sets)
+    if (res.ok && req.ascendancy && req.ascendancy !== ascendancyId) chooseAscendancy(req.ascendancy)
+    const skipped = missing ? ` ${missing} node tidak dikenal dilewati.` : ''
+    planNote = res.ok ? `Dari "${req.label}": ${res.note}${skipped}` : res.note
+  })
+
   // ---- canvas plumbing ----
   $effect(() => {
     // redraw whenever anything drawn changes; Svelte batches these updates already
-    const state = { allocated, preview, matches, fromLog, hover, showAscendancy, attributes, icons }
+    const state = { allocated, preview, matches, fromLog, hover, showAscendancy, attributes, weaponSets, icons }
     const v = view
     const m = model
     if (!m || !v || !canvas) return
@@ -466,6 +508,13 @@
               {#if attrCounts.open}· {attrCounts.open} node belum dipilih (klik kanan){/if}
             </p>
           {/if}
+          {#if weaponCounts[1] + weaponCounts[2]}
+            <p class="muted small">
+              Weapon set: <span class="set1">●</span> {weaponCounts[1]} node set 1 ·
+              <span class="set2">●</span> {weaponCounts[2]} node set 2 (hanya aktif dengan senjata itu)
+            </p>
+          {/if}
+          {#if planNote}<p class="ok small">{planNote}</p>{/if}
           {#if planned.size}
             <details>
               <summary class="muted small">Urutan poin ({planned.size})</summary>
@@ -561,6 +610,18 @@
 {/if}
 
 <style>
+  .ok {
+    color: var(--ok);
+  }
+
+  .set1 {
+    color: #e0894a;
+  }
+
+  .set2 {
+    color: #8fa3ff;
+  }
+
   .order {
     max-height: 220px;
     overflow: auto;

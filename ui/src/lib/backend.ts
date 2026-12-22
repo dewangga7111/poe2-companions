@@ -444,3 +444,12 @@ export type CharacterSnapshot = {
 }
 export const characterSnapshots = (character: string) =>
   invoke<CharacterSnapshot[]>('character_snapshots', { character })
+
+/** Imported `.build` files (builds.rs); parse with `parseGuide`. */
+export const buildsList = () => invoke<import('./buildguide').RawBuild[]>('builds_list')
+export const buildImport = (content: string) => invoke<import('./buildguide').RawBuild>('build_import', { content })
+export const buildDelete = (file: string) => invoke<void>('build_delete', { file })
+/** Gem names by metadata path, from the RePoE data the crafting page uses. */
+export const gemNames = (ids: string[]) => invoke<Record<string, string>>('gem_names', { ids })
+/** Opens the https link stored inside an imported build, in the default browser. */
+export const buildOpenLink = (file: string) => invoke<void>('build_open_link', { file })

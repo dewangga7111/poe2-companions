@@ -277,6 +277,18 @@ Format log PoE2 yang dipakai (dicek di log asli, Des 2026):
 - [ ] Bobot asli (kalau suatu saat ada sumber yang bisa dipakai), essence item (RePoE PoE2 hanya
       punya essence monster), omen.
 
+### Fase 7 — Build guide dari file `.build`
+- [x] Import file `.build` (JSON export situs build seperti Mobalytics: passive per id node,
+      skill + support, gear target per slot dengan rentang level). File disimpan apa adanya di
+      `<app data>/builds`; nama sama = diganti. File tidak di-commit ke repo.
+- [x] Halaman Build Guide: pilih build, filter level (default level karakter dari log), skill +
+      support (nama gem dari `base_items` RePoE), gear per slot dengan mod target, ringkasan
+      passive (tree utama, weapon set 1/2, ascendancy, keystone, notable). Link guide dibuka
+      di browser (hanya link https dari file yang tersimpan).
+- [x] "Buka di Skill Tree": passive jadi rencana, ascendancy otomatis, node weapon set diberi
+      badge 1/2. Pilihan Str/Dex/Int node atribut tidak ada di file.
+- [x] Gear ke Crafting: buka mod pool base itu.
+
 ## 6. Risiko
 
 - Format `Client.txt` dan teks item bisa berubah setiap patch. Mitigasi: parser berbasis regex
